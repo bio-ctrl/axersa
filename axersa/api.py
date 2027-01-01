@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from axersa.ambient_api import create_ambient_router
+from axersa.companion_api import create_companion_router
 from axersa.ambient_store import AmbientStore
 from axersa.auth import AuthManager, SESSION_TTL_SECONDS
 from axersa.config import Settings
@@ -156,6 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             llm_model=config.ambient_llm_model,
         )
     )
+    app.include_router(create_companion_router(service))
     app.state.demo_task = None
     app.state.demo_stop = None
 
