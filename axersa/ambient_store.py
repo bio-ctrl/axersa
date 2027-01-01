@@ -1,7 +1,8 @@
-"""Versioned, additive SQLite tables for context records and daily coverage scores.
+"""Versioned SQLite storage for health signals, ambient context, and daily scores.
 
-The existing audit_events table is not modified. Raw ambient text lives in a
-separate, user-manageable table and is intentionally excluded from audit payloads.
+Optional Fernet encryption protects measurement values and free-text notes at rest.
+Subject IDs, timestamps, source names, and limited routing metadata remain visible
+for indexing and joins. This is an application-layer control, not full-disk encryption.
 """
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from cryptography.fernet import Fernet, InvalidToken
+
 from axersa.ambient_models import (
     AmbientEventAnalysis,
     AmbientEventInput,
@@ -22,7 +25,10 @@ from axersa.ambient_models import (
 )
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+_MEASUREMENT_FIELDS = (
+    "hrv_ms", "resting_heart_rate_bpm", "sleep_score", "sleep_minutes", "strain_score"
+)
 
 
 class DuplicateAmbientRecordError(ValueError):
@@ -30,11 +36,19 @@ class DuplicateAmbientRecordError(ValueError):
 
 
 class AmbientStore:
-    def __init__(self, database_path: str | Path):
+    def __init__(self, database_path: str | Path, encryption_key: str | None = None):
+        try:
+            self._fernet = Fernet(encryption_key.encode("ascii")) if encryption_key else None
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError("AXERSA_DATA_ENCRYPTION_KEY must be a valid Fernet key") from exc
         self.path = Path(database_path).expanduser()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._initialize()
+
+    @property
+    def encryption_enabled(self) -> bool:
+        return self._fernet is not None
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -49,6 +63,28 @@ class AmbientStore:
             raise
         finally:
             connection.close()
+
+    def _encrypt(self, value: dict[str, Any]) -> bytes | None:
+        if self._fernet is None:
+            return None
+        return self._fernet.encrypt(
+            json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        )
+
+    def _decrypt(self, value: bytes | str | None) -> dict[str, Any] | None:
+        if value is None:
+            return None
+        if self._fernet is None:
+            raise RuntimeError(
+                "encrypted health records require AXERSA_DATA_ENCRYPTION_KEY"
+            )
+        try:
+            raw = value if isinstance(value, bytes) else value.encode("ascii")
+            return json.loads(self._fernet.decrypt(raw).decode("utf-8"))
+        except (InvalidToken, UnicodeError, json.JSONDecodeError) as exc:
+            raise RuntimeError(
+                "health record could not be decrypted; check AXERSA_DATA_ENCRYPTION_KEY"
+            ) from exc
 
     def _initialize(self) -> None:
         schema = """
@@ -65,7 +101,8 @@ class AmbientStore:
             glucose_mg_dl REAL NOT NULL CHECK(glucose_mg_dl > 0 AND glucose_mg_dl <= 1000),
             trend_arrow TEXT,
             source TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            encrypted_payload BLOB
         );
         CREATE INDEX IF NOT EXISTS idx_glucose_subject_timestamp
             ON glucose_readings(subject_id, timestamp);
@@ -81,6 +118,7 @@ class AmbientStore:
             strain_score REAL,
             source TEXT NOT NULL,
             created_at TEXT NOT NULL,
+            encrypted_payload BLOB,
             UNIQUE(subject_id, summary_date, source)
         );
         CREATE INDEX IF NOT EXISTS idx_biometrics_subject_date
@@ -101,7 +139,8 @@ class AmbientStore:
             parser TEXT NOT NULL,
             external_processing INTEGER NOT NULL,
             external_processing_requested INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            encrypted_payload BLOB
         );
         CREATE INDEX IF NOT EXISTS idx_ambient_subject_timestamp
             ON ambient_events(subject_id, timestamp);
@@ -117,22 +156,31 @@ class AmbientStore:
             formula_version TEXT NOT NULL,
             score_basis TEXT NOT NULL,
             computed_at TEXT NOT NULL,
+            encrypted_payload BLOB,
             PRIMARY KEY(subject_id, score_date)
         );
         """
         with self._lock, self._connection() as connection:
             connection.executescript(schema)
-            # Version 2 adds explicit consent-request telemetry without replacing
-            # any existing ambient records or the original audit ledger.
-            ambient_columns = {
-                row["name"]
-                for row in connection.execute("PRAGMA table_info(ambient_events)").fetchall()
+            migrations = {
+                "glucose_readings": {"encrypted_payload": "BLOB"},
+                "biometric_summaries": {"encrypted_payload": "BLOB"},
+                "ambient_events": {
+                    "external_processing_requested": "INTEGER NOT NULL DEFAULT 0",
+                    "encrypted_payload": "BLOB",
+                },
+                "daily_metabolic_scores": {"encrypted_payload": "BLOB"},
             }
-            if "external_processing_requested" not in ambient_columns:
-                connection.execute(
-                    "ALTER TABLE ambient_events ADD COLUMN "
-                    "external_processing_requested INTEGER NOT NULL DEFAULT 0"
-                )
+            for table, columns_to_add in migrations.items():
+                existing = {
+                    row["name"]
+                    for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+                }
+                for column, declaration in columns_to_add.items():
+                    if column not in existing:
+                        connection.execute(
+                            f"ALTER TABLE {table} ADD COLUMN {column} {declaration}"
+                        )
             current = connection.execute(
                 "SELECT MAX(version) AS version FROM axersa_schema_migrations"
             ).fetchone()["version"]
@@ -149,17 +197,37 @@ class AmbientStore:
     def _now() -> str:
         return datetime.now(timezone.utc).isoformat()
 
+    def has_unencrypted_data(self) -> bool:
+        """Return whether any legacy health/context rows still store values in plaintext."""
+        with self._lock, self._connection() as connection:
+            for table in (
+                "glucose_readings",
+                "biometric_summaries",
+                "ambient_events",
+                "daily_metabolic_scores",
+            ):
+                row = connection.execute(
+                    f"SELECT COUNT(*) AS count FROM {table} WHERE encrypted_payload IS NULL"
+                ).fetchone()
+                if int(row["count"] or 0) > 0:
+                    return True
+        return False
+
     def record_glucose(self, reading: GlucoseReading) -> dict[str, Any]:
         data = reading.model_dump(mode="json")
+        encrypted = self._encrypt(data)
+        stored_value = 1.0 if encrypted is not None else data["glucose_mg_dl"]
+        stored_trend = None if encrypted is not None else data["trend_arrow"]
         try:
             with self._lock, self._connection() as connection:
                 connection.execute(
                     """INSERT INTO glucose_readings
-                       (event_id, subject_id, timestamp, glucose_mg_dl, trend_arrow, source, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                       (event_id, subject_id, timestamp, glucose_mg_dl, trend_arrow,
+                        source, created_at, encrypted_payload)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
                         data["event_id"], data["subject_id"], data["timestamp"],
-                        data["glucose_mg_dl"], data["trend_arrow"], data["source"], self._now(),
+                        stored_value, stored_trend, data["source"], self._now(), encrypted,
                     ),
                 )
         except sqlite3.IntegrityError as exc:
@@ -168,30 +236,53 @@ class AmbientStore:
             raise
         return data
 
+    @staticmethod
+    def _biometric_plain(row: sqlite3.Row) -> dict[str, Any]:
+        return {field: row[field] for field in _MEASUREMENT_FIELDS}
+
     def record_biometrics(self, summary: BiometricSummary) -> dict[str, Any]:
-        data = summary.model_dump(mode="json")
+        incoming = summary.model_dump(mode="json")
         with self._lock, self._connection() as connection:
+            existing = connection.execute(
+                """SELECT * FROM biometric_summaries
+                   WHERE subject_id=? AND summary_date=? AND source=?""",
+                (incoming["subject_id"], incoming["summary_date"], incoming["source"]),
+            ).fetchone()
+            merged = dict(incoming)
+            if existing:
+                prior = (
+                    self._decrypt(existing["encrypted_payload"])
+                    if existing["encrypted_payload"] is not None
+                    else self._biometric_plain(existing)
+                )
+                for field in _MEASUREMENT_FIELDS:
+                    if merged.get(field) is None:
+                        merged[field] = prior.get(field)
+            encrypted = self._encrypt(merged)
+            measurements = (
+                [None] * len(_MEASUREMENT_FIELDS)
+                if encrypted is not None
+                else [merged.get(field) for field in _MEASUREMENT_FIELDS]
+            )
             connection.execute(
                 """INSERT INTO biometric_summaries
                    (subject_id, summary_date, hrv_ms, resting_heart_rate_bpm,
-                    sleep_score, sleep_minutes, strain_score, source, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    sleep_score, sleep_minutes, strain_score, source, created_at, encrypted_payload)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(subject_id, summary_date, source) DO UPDATE SET
-                    hrv_ms=COALESCE(excluded.hrv_ms, biometric_summaries.hrv_ms),
-                    resting_heart_rate_bpm=COALESCE(
-                        excluded.resting_heart_rate_bpm, biometric_summaries.resting_heart_rate_bpm
-                    ),
-                    sleep_score=COALESCE(excluded.sleep_score, biometric_summaries.sleep_score),
-                    sleep_minutes=COALESCE(excluded.sleep_minutes, biometric_summaries.sleep_minutes),
-                    strain_score=COALESCE(excluded.strain_score, biometric_summaries.strain_score),
+                    hrv_ms=excluded.hrv_ms,
+                    resting_heart_rate_bpm=excluded.resting_heart_rate_bpm,
+                    sleep_score=excluded.sleep_score,
+                    sleep_minutes=excluded.sleep_minutes,
+                    strain_score=excluded.strain_score,
+                    encrypted_payload=excluded.encrypted_payload,
                     created_at=excluded.created_at""",
                 (
-                    data["subject_id"], data["summary_date"], data["hrv_ms"],
-                    data["resting_heart_rate_bpm"], data["sleep_score"],
-                    data["sleep_minutes"], data["strain_score"], data["source"], self._now(),
+                    merged["subject_id"], merged["summary_date"], *measurements,
+                    merged["source"], self._now(), encrypted,
                 ),
             )
-        return data
+        return merged
 
     def record_ambient_event(
         self,
@@ -200,36 +291,59 @@ class AmbientStore:
     ) -> dict[str, Any]:
         data = event.model_dump(mode="json")
         parsed = analysis.model_dump(mode="json")
+        full_record = {
+            **data,
+            **parsed,
+            "external_processing": parsed["parser"] == "openai_structured_output",
+            "external_processing_requested": data["allow_external_processing"],
+        }
+        encrypted = self._encrypt(full_record)
+        if encrypted is not None:
+            stored = {
+                "raw_text": "[encrypted]",
+                "category": "encrypted",
+                "summary": "[encrypted]",
+                "event_time_hint": "",
+                "entities_json": "[]",
+                "confidence": 0.0,
+                "needs_review": 1,
+                "parser": "encrypted",
+            }
+        else:
+            stored = {
+                "raw_text": data["raw_text"],
+                "category": parsed["category"],
+                "summary": parsed["summary"],
+                "event_time_hint": parsed["event_time_hint"],
+                "entities_json": json.dumps(parsed["entities"]),
+                "confidence": parsed["confidence"],
+                "needs_review": int(parsed["needs_review"]),
+                "parser": parsed["parser"],
+            }
         try:
             with self._lock, self._connection() as connection:
                 connection.execute(
                     """INSERT INTO ambient_events
                        (event_id, subject_id, timestamp, raw_text, category, summary,
                         event_time_hint, entities_json, confidence, needs_review, parser,
-                        external_processing, external_processing_requested, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        external_processing, external_processing_requested, created_at,
+                        encrypted_payload)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
                         data["event_id"], data["subject_id"], data["timestamp"],
-                        data["raw_text"], parsed["category"], parsed["summary"],
-                        parsed["event_time_hint"], json.dumps(parsed["entities"]),
-                        parsed["confidence"], int(parsed["needs_review"]), parsed["parser"],
-                        int(parsed["parser"] == "openai_structured_output"),
-                        int(data["allow_external_processing"]), self._now(),
+                        stored["raw_text"], stored["category"], stored["summary"],
+                        stored["event_time_hint"], stored["entities_json"], stored["confidence"],
+                        stored["needs_review"], stored["parser"],
+                        int(full_record["external_processing"]),
+                        int(full_record["external_processing_requested"]),
+                        self._now(), encrypted,
                     ),
                 )
         except sqlite3.IntegrityError as exc:
             if "unique" in str(exc).lower():
                 raise DuplicateAmbientRecordError("ambient event_id already exists") from exc
             raise
-        return {
-            "event_id": data["event_id"],
-            "subject_id": data["subject_id"],
-            "timestamp": data["timestamp"],
-            "raw_text": data["raw_text"],
-            **parsed,
-            "external_processing": parsed["parser"] == "openai_structured_output",
-            "external_processing_requested": data["allow_external_processing"],
-        }
+        return full_record
 
     def get_day_inputs(
         self, subject_id: str, score_date: date
@@ -238,20 +352,19 @@ class AmbientStore:
         end = start + timedelta(days=1)
         with self._lock, self._connection() as connection:
             glucose = connection.execute(
-                """SELECT event_id, timestamp, glucose_mg_dl, trend_arrow, source
+                """SELECT event_id, subject_id, timestamp, glucose_mg_dl, trend_arrow,
+                          source, encrypted_payload
                    FROM glucose_readings WHERE subject_id=? AND timestamp>=? AND timestamp<?
                    ORDER BY timestamp""",
                 (subject_id, start.isoformat(), end.isoformat()),
             ).fetchall()
             biometrics = connection.execute(
-                """SELECT summary_date, hrv_ms, resting_heart_rate_bpm, sleep_score,
-                          sleep_minutes, strain_score, source
-                   FROM biometric_summaries WHERE subject_id=? AND summary_date=?""",
+                """SELECT * FROM biometric_summaries
+                   WHERE subject_id=? AND summary_date=?""",
                 (subject_id, score_date.isoformat()),
             ).fetchall()
             ambient = connection.execute(
-                """SELECT timestamp, category, summary
-                   FROM ambient_events
+                """SELECT * FROM ambient_events
                    WHERE subject_id=? AND timestamp>=? AND timestamp<?
                    ORDER BY timestamp""",
                 (subject_id, start.isoformat(), end.isoformat()),
@@ -261,7 +374,8 @@ class AmbientStore:
             ).fetchone()
             legacy_events = (
                 connection.execute(
-                    """SELECT event_type, source, payload_json FROM audit_events
+                    """SELECT event_type, source, payload_json, payload_encrypted
+                       FROM audit_events
                        WHERE subject_id=? AND event_type IN ('telemetry.cgm', 'telemetry.wearable')
                        ORDER BY id ASC""",
                     (subject_id,),
@@ -270,23 +384,37 @@ class AmbientStore:
                 else []
             )
 
-        glucose_rows = [dict(row) for row in glucose]
-        seen_glucose_ids = {row["event_id"] for row in glucose_rows}
+        glucose_rows: list[dict[str, Any]] = []
+        seen_glucose_ids: set[str] = set()
+        for row in glucose:
+            item = dict(row)
+            encrypted_payload = item.pop("encrypted_payload", None)
+            if encrypted_payload is not None:
+                item.update(self._decrypt(encrypted_payload) or {})
+            glucose_rows.append(item)
+            seen_glucose_ids.add(str(item["event_id"]))
+
         biometric_by_source: dict[str, dict[str, Any]] = {}
         for row in biometrics:
             item = dict(row)
+            encrypted_payload = item.pop("encrypted_payload", None)
+            if encrypted_payload is not None:
+                item.update(self._decrypt(encrypted_payload) or {})
             source = str(item["source"])
             target = biometric_by_source.setdefault(
                 source, {"summary_date": score_date.isoformat(), "source": source}
             )
-            for field in (
-                "hrv_ms", "resting_heart_rate_bpm", "sleep_score", "sleep_minutes", "strain_score"
-            ):
+            for field in _MEASUREMENT_FIELDS:
                 if item.get(field) is not None:
                     target[field] = item[field]
 
         for event in legacy_events:
-            payload = json.loads(event["payload_json"])
+            raw_payload = event["payload_json"]
+            if bool(event["payload_encrypted"]):
+                decoded = self._decrypt(raw_payload)
+                payload = decoded or {}
+            else:
+                payload = json.loads(raw_payload)
             stamp_value = payload.get("timestamp")
             if not stamp_value:
                 continue
@@ -314,14 +442,24 @@ class AmbientStore:
                 target = biometric_by_source.setdefault(
                     source, {"summary_date": score_date.isoformat(), "source": source}
                 )
-                for field in (
-                    "hrv_ms", "resting_heart_rate_bpm", "sleep_score",
-                    "sleep_minutes", "strain_score",
-                ):
+                for field in _MEASUREMENT_FIELDS:
                     if payload.get(field) is not None:
                         target[field] = payload[field]
 
-        ambient_rows = [dict(row) for row in ambient]
+        ambient_rows: list[dict[str, Any]] = []
+        for row in ambient:
+            item = dict(row)
+            encrypted_payload = item.pop("encrypted_payload", None)
+            if encrypted_payload is not None:
+                item.update(self._decrypt(encrypted_payload) or {})
+            item["needs_review"] = bool(item.get("needs_review"))
+            item["entities"] = (
+                item.get("entities")
+                if "entities" in item
+                else json.loads(item.pop("entities_json", "[]"))
+            )
+            ambient_rows.append(item)
+
         return (
             sorted(glucose_rows, key=lambda row: row["timestamp"]),
             list(biometric_by_source.values()),
@@ -332,29 +470,52 @@ class AmbientStore:
         safe_limit = max(1, min(int(limit), 100))
         with self._lock, self._connection() as connection:
             rows = connection.execute(
-                """SELECT event_id, subject_id, timestamp, raw_text, category, summary,
-                          event_time_hint, entities_json, confidence, needs_review, parser,
-                          external_processing, external_processing_requested
-                   FROM ambient_events WHERE subject_id=? ORDER BY timestamp DESC LIMIT ?""",
+                """SELECT * FROM ambient_events
+                   WHERE subject_id=? ORDER BY timestamp DESC LIMIT ?""",
                 (subject_id, safe_limit),
             ).fetchall()
         result = []
         for row in rows:
             item = dict(row)
-            item["entities"] = json.loads(item.pop("entities_json"))
+            encrypted_payload = item.pop("encrypted_payload", None)
+            if encrypted_payload is not None:
+                item.update(self._decrypt(encrypted_payload) or {})
+            if "entities_json" in item:
+                item["entities"] = json.loads(item.pop("entities_json"))
             item["needs_review"] = bool(item["needs_review"])
             item["external_processing"] = bool(item["external_processing"])
+            item["external_processing_requested"] = bool(item["external_processing_requested"])
             result.append(item)
         return result
 
     def save_daily_score(self, score: DailyMetabolicScore) -> dict[str, Any]:
         data = score.model_dump(mode="json")
+        encrypted = self._encrypt(data)
+        if encrypted is not None:
+            stored = {
+                "overall_score": 0,
+                "status_label": "ENCRYPTED",
+                "status_color": "neutral",
+                "components_json": "{}",
+                "data_origin": "encrypted",
+                "score_basis": "Encrypted score; returned only after in-memory computation.",
+            }
+        else:
+            stored = {
+                "overall_score": data["overall_score"],
+                "status_label": data["status_label"],
+                "status_color": data["status_color"],
+                "components_json": json.dumps(data["components"], sort_keys=True),
+                "data_origin": data["data_origin"],
+                "score_basis": data["score_basis"],
+            }
         with self._lock, self._connection() as connection:
             connection.execute(
                 """INSERT INTO daily_metabolic_scores
                    (subject_id, score_date, overall_score, status_label, status_color,
-                    components_json, data_origin, formula_version, score_basis, computed_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    components_json, data_origin, formula_version, score_basis, computed_at,
+                    encrypted_payload)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(subject_id, score_date) DO UPDATE SET
                     overall_score=excluded.overall_score,
                     status_label=excluded.status_label,
@@ -363,12 +524,13 @@ class AmbientStore:
                     data_origin=excluded.data_origin,
                     formula_version=excluded.formula_version,
                     score_basis=excluded.score_basis,
-                    computed_at=excluded.computed_at""",
+                    computed_at=excluded.computed_at,
+                    encrypted_payload=excluded.encrypted_payload""",
                 (
-                    data["subject_id"], data["score_date"], data["overall_score"],
-                    data["status_label"], data["status_color"],
-                    json.dumps(data["components"], sort_keys=True), data["data_origin"],
-                    data["formula_version"], data["score_basis"], data["computed_at"],
+                    data["subject_id"], data["score_date"], stored["overall_score"],
+                    stored["status_label"], stored["status_color"], stored["components_json"],
+                    stored["data_origin"], data["formula_version"], stored["score_basis"],
+                    data["computed_at"], encrypted,
                 ),
             )
         return data
