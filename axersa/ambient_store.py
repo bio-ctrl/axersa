@@ -22,7 +22,7 @@ from axersa.ambient_models import (
 )
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class DuplicateAmbientRecordError(ValueError):
@@ -122,6 +122,17 @@ class AmbientStore:
         """
         with self._lock, self._connection() as connection:
             connection.executescript(schema)
+            # Version 2 adds explicit consent-request telemetry without replacing
+            # any existing ambient records or the original audit ledger.
+            ambient_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(ambient_events)").fetchall()
+            }
+            if "external_processing_requested" not in ambient_columns:
+                connection.execute(
+                    "ALTER TABLE ambient_events ADD COLUMN "
+                    "external_processing_requested INTEGER NOT NULL DEFAULT 0"
+                )
             current = connection.execute(
                 "SELECT MAX(version) AS version FROM axersa_schema_migrations"
             ).fetchone()["version"]
