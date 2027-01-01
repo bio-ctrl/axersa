@@ -126,7 +126,21 @@ async function refreshTimeline() {
   } catch (err) { console.error("timeline refresh failed", err); }
 }
 
-function renderScore(score) {
+
+function renderWhy(explanation) {
+  const drivers = explanation.drivers || [];
+  $("signal-why").textContent = drivers.length
+    ? drivers.join(" ")
+    : "No descriptive rule explanation is available.";
+  const trajectory = explanation.trajectory || {};
+  $("trajectory-why").textContent = trajectory.points
+    ? "Trajectory: " + trajectory.method.replaceAll("_", " ") +
+      " · " + trajectory.points + " points · slope " +
+      fmt(trajectory.slope_mg_dl_min, 2) + " mg/dL/min · residual SD " +
+      fmt(trajectory.residual_sd_mg_dl, 1) + " mg/dL. " + trajectory.note
+    : trajectory.note || "No extrapolation available.";
+}
+\nfunction renderScore(score) {
   $("daily-score").textContent = fmt(score.overall_score);
   const status = $("score-status");
   status.className = "score-status " + (score.status_color || "neutral");
@@ -191,10 +205,15 @@ async function refreshAmbient() {
       fetch("/api/ambient/events" + query + "&limit=6").then(r => {
         if (!r.ok) throw new Error("Ambient event request failed");
         return r.json();
+      }),
+      fetch("/api/metabolic/explanation" + query).then(r => {
+        if (!r.ok) throw new Error("Signal explanation request failed");
+        return r.json();
       })
     ]);
     renderScore(results[0]);
     renderAmbientEvents(results[1].events || []);
+    renderWhy(results[2]);
   } catch (err) {
     console.error("ambient context refresh failed", err);
     $("score-status").textContent = "CONTEXT SERVICE UNAVAILABLE";
