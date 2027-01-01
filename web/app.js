@@ -574,7 +574,7 @@ function addCompanionMessage(role, message) {
 }
 
 function isCareDecisionPrompt(message) {
-  return /\b(insulin|dose|dosage|medication|medicine|diagnos\w*|treatment|correction factor|hypoglyc\w*|hyperglyc\w*|emergency|what should i (eat|take|do)|should i (eat|take|change)|how much (insulin|medicine)|change my (dose|insulin))\b/i.test(message);
+  return /\b(insulin|dose|dosage|medication|medicine|diagnos\w*|treatment|correction factor|hypoglyc\w*|hyperglyc\w*|emergency|what should i (eat|take|do)|should i (eat|take|change|do)|what do i do|how much (insulin|medicine)|change my (dose|insulin)|interpret.{0,35}(glucose|blood sugar|reading)|is this.{0,35}(safe|unsafe|dangerous|normal|low|high|urgent)|am i.{0,25}(safe|okay|ok)|does this.{0,35}(mean|look like))\b/i.test(message);
 }
 
 function localCompanionPreview(message) {
