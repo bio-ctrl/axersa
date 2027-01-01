@@ -281,3 +281,62 @@ GitHub Actions run [53190637911](https://github.com/bio-ctrl/axersa/actions/runs
 - `boot-smoke`: **passed**.
 
 This verifies the repository's source compilation, dashboard JavaScript syntax, automated test paths and server startup for the named code commit. It does not change the external provider, clinical, iOS signing, or production-security gates listed above.
+
+
+## Initial launch decision — Oura first, web first — 2027-01-01
+
+**Selected first provider:** Oura Cloud API v2.  
+**Selected product launch path:** web-first private pilot; use Codespaces for development and a secured private staging environment for any authorized integration test. Do not start with a native iOS release.  
+**Delivery branch:** `feat/ambient-context-score`.  
+**Pull request:** [#1 — Axersa ambient, voice, and provider integration foundations](https://github.com/bio-ctrl/axersa/pull/1).  
+**Main branch:** unchanged; PR #1 remains open and unmerged.
+
+### Why this is the first move
+
+Oura is the most focused first end-to-end provider path already present in the codebase. It lets Axersa prove the core integration loop—explicit permission, OAuth callback, encrypted token storage, refresh, paginated source retrieval, normalization, provenance, idempotency, and disconnect—without making the first external integration depend on a glucose-specific provider. This is a sequencing decision, not a claim that Oura is easier to obtain approval from or that a commercial opportunity has been validated.
+
+Web-first is the fastest path to exercise Axersa's existing FastAPI service and dashboard while keeping the provider integration server-side. The iOS bridge remains a later milestone because it still needs an Xcode target, signing, device testing, permissions UX, and a secure upload path.
+
+### Current Oura implementation inspected
+
+- OAuth 2.0 authorization-code flow with S256 PKCE; verifier/state are stored server-side.
+- Requests only the `daily` scope; no Oura email, personal-profile, workout, or time-series heartrate scope is requested.
+- Server-side client credentials and encrypted token storage; refresh-token replacement is handled because Oura refresh tokens are single-use.
+- Reads Oura API v2 `sleep` and `daily_sleep` collections, handles pagination, aggregates multiple sleep periods by day, and maps sleep duration, sleep HRV, and daily sleep score.
+- Daily summaries use stable event identifiers and tolerate replay without duplicating the daily audit event.
+- Current sync is a bounded historical/manual sync path (maximum 30 calendar days per request). Oura webhook subscriptions and notification handling are **not implemented yet**.
+- Existing provider tests use mocked HTTP responses. They verify software behavior, not live Oura account access or vendor approval.
+
+### Current vendor requirements verified against Oura's official documentation
+
+- Oura API v2 is the current API; v1 has been removed.
+- OAuth authorization-code flow supports/recommends PKCE using `code_challenge_method=S256`; the token exchange must include the original `code_verifier`.
+- Refresh tokens are single-use and a refresh response supplies the replacement token.
+- `daily` provides daily summaries including sleep, activity, and readiness. Axersa currently consumes sleep and daily-sleep summaries only.
+- A registered Oura API application is required. API applications have a 10-user limit before Oura approval is required for wider access.
+- Personal access tokens were deprecated in December 2025; Axersa will use OAuth, not personal access tokens.
+- Oura recommends a one-time historical import followed by webhooks for ongoing updates. Sleep/readiness/sleep-time data availability can depend on the user opening the Oura mobile app and syncing the ring. Axersa must not promise real-time sleep data.
+
+Official references:
+- [Oura API v2 documentation](https://cloud.ouraring.com/v2/docs)
+- [Oura OAuth authentication](https://cloud.ouraring.com/docs/authentication)
+
+### Live-connection gates and operating sequence
+
+1. An authorized adult responsible for the project must handle developer-app registration, applicable terms/agreements, and any vendor approval. Do not put client secrets, tokens, or personal health records in chat, source control, screenshots, or browser code.
+2. Configure `AXERSA_OURA_CLIENT_ID`, `AXERSA_OURA_CLIENT_SECRET`, and the exact registered `AXERSA_OURA_REDIRECT_URI` as server-side Codespaces/deployment secrets. Also configure the independent token-encryption key and the app's required security settings.
+3. Use an explicitly authorized test account in a private staging environment. Verify consent, callback/state/PKCE, initial sync, token refresh and rotation, pagination, duplicate replay, missing data, disconnect, and vendor-side revocation behavior. Record only pass/fail metadata and sanitized counts in project evidence.
+4. Implement Oura webhook subscription lifecycle and inbound notification validation before treating the connection as an ongoing production data feed. Include event idempotency, deletion/tombstone handling, retries, and a reconciliation sync.
+5. Do not exceed Oura's 10-user application limit without Oura approval. Do not collect real participant data for an external pilot until privacy/security review and the required participant authorization are in place.
+
+### Evidence boundary
+
+The Oura connector is implemented and its mocked tests are part of the passing branch test suite. **No live Oura developer app, approved production application, live account authorization, live provider sync, or webhook subscription has been verified.** PR #1's latest recorded code verification at this status update was workflow run [53190637911](https://github.com/bio-ctrl/axersa/actions/runs/53190637911) on commit `32fde3889f7e17b18c97a7e8b3af2f5ef49bffcc`: Python compile passed, dashboard JavaScript syntax passed, `pytest -q` reported 67 passed (1 warning), and `boot-smoke` passed. This is software CI evidence only.
+
+### Next Axersa priorities
+
+- Complete Oura webhook subscription and notification support, then verify it against Oura's developer sandbox or an approved test application.
+- Complete a live OAuth + sync walkthrough with an approved test account and record a sanitized evidence artifact.
+- Keep Dexcom as the second official OAuth connector; do not build more partner relays until an authorized partner has a real integration need.
+- Harden privacy operations (consent revocation, user export/deletion, retention, key rotation, tenant boundaries, audit access) before any multi-user pilot.
+- Keep native iOS work behind the verified web integration rather than splitting engineering effort prematurely.
