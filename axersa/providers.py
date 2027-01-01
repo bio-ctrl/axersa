@@ -20,7 +20,7 @@ from uuid import uuid4
 from axersa.ambient_models import BiometricSummary, GlucoseReading
 from axersa.config import Settings
 from axersa.provider_store import ProviderStore
-from axersa.service import AxersaService
+from axersa.service import AxersaService, DuplicateEventError
 from axersa.ambient_store import AmbientStore
 from axersa.ledger import AuditLedger
 
@@ -301,13 +301,9 @@ class ProviderIntegrationService:
                 try:
                     self.service.ingest_cgm(payload, "dexcom")
                     accepted += 1
-                except Exception as exc:
+                except DuplicateEventError:
                     # A repeated provider record is idempotent; do not duplicate it.
-                    from axersa.service import DuplicateEventError
-                    if isinstance(exc, DuplicateEventError):
-                        skipped += 1
-                    else:
-                        raise
+                    skipped += 1
             except (ValueError, TypeError, OverflowError):
                 skipped += 1
         self.ledger.append(
@@ -410,16 +406,23 @@ class ProviderIntegrationService:
                     source="oura",
                 )
                 saved = self.ambient_store.record_biometrics(summary)
-                self.service.ingest_wearable({
-                    "event_id": "oura-" + uuid4().hex,
+                stable_event_id = "oura-" + hashlib.sha256(
+                    (subject_id + "|" + day.isoformat()).encode("utf-8")
+                ).hexdigest()[:32]
+                try:
+                    self.service.ingest_wearable({
+                    "event_id": stable_event_id,
                     "subject_id": subject_id,
                     "timestamp": datetime.combine(day, day_time.max, tzinfo=timezone.utc).isoformat(),
                     "source": "oura",
                     "hrv_ms": saved.get("hrv_ms"),
                     "resting_heart_rate_bpm": saved.get("resting_heart_rate_bpm"),
                     "sleep_minutes": saved.get("sleep_minutes"),
-                })
-                accepted += 1
+                    })
+                    accepted += 1
+                except DuplicateEventError:
+                    # Daily Oura summaries are upserted; avoid duplicate audit records on resync.
+                    skipped += 1
             except (ValueError, TypeError):
                 skipped += 1
         self.ledger.append(
