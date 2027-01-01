@@ -474,3 +474,24 @@ This is recorded as developer-reported local verification. No application startu
 **CI state:** GitHub Actions PR check run [53213415369](https://github.com/bio-ctrl/axersa/actions/runs/53213415369), run 71, was observed as `queued` for commit `4c8616fa864d631e3a4650e2021270c376701d2b`. No passing result is claimed yet.
 
 **Boundaries:** PR #1 remains open and unmerged. `main` remains unchanged. The founder's Codespaces checkout does not receive remote commits until it is pulled. Live provider connectivity, model availability, clinical validity, production security, and medical-device readiness are not established by this visual update.
+
+
+## Kinetic typography and moving signal ribbon — 2027-01-01
+
+**Reference direction:** The live [Ceres](https://ceres-ceres17.vercel.app/) site supplied Axersa's own clean, editorial, high-contrast visual direction. The live [Muse](https://muse.ai/) landing page supplied the interaction reference for a horizontally moving stream of short action words. Axersa uses original wording, content, styling, and motion; no Muse/Ceres assets or code were copied.
+
+**Implementation on `feat/ambient-context-score`:**
+- `web/index.html`, commit `48534a2e2bde19e3c7fa24c89b23a595b58168ec`: replaced the static hero suffix with a vertically cycling, accessible phrase track: “in context.”, “connected.”, “in sync.”, and “in focus.” The repeated first phrase closes the loop.
+- `web/index.html`: added an original signal ribbon covering GLUCOSE, SLEEP, ACTIVITY, CONTEXT, CONNECTIONS, and PROVENANCE, with duplicated content for a seamless horizontal loop.
+- `web/styles.css`, commit `06399ffb668772c2464f769c66e815d4adef6dc4`: added vertical phrase-cycle and horizontal ticker animations, responsive spacing, a hover-to-pause behavior for the ribbon, and a `prefers-reduced-motion` alternative.
+- `web/styles.css`, follow-up commit `ba91b35f009f5c2b98f0fa57c3b66c77874ccf0e`: adjusted the reduced-motion ticker layout so its static labels wrap within the available width rather than depending on animated overflow.
+
+**Preserved:** Existing dashboard sections, Axi character, provider connections, element IDs, JavaScript/API bindings, and informational-only safety copy were not intentionally changed by this visual pass. The Ceres repository and Axersa `main` branch were not changed. PR #1 remains open and unmerged.
+
+**Verification and limits:**
+- The updated source files were committed through the GitHub contents API. A source-level check confirmed the hero phrase track, signal ribbon, and reduced-motion rules were written.
+- GitHub Actions push runs returned no run records for the reduced-motion CSS commit. No fresh CI result is available for this delivery yet.
+- No rendered-browser screenshot, cross-browser motion test, or mobile visual QA has been performed in this session. The developer must pull the feature branch and inspect the live Codespaces preview before calling the design browser-verified.
+- Motion is decorative only; users who enable reduced motion receive static headline and ticker text.
+
+**Synchronization:** Remote branch updated; the founder's local Codespaces checkout is not updated until it is fast-forwarded from `origin/feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged.
