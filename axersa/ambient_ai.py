@@ -126,7 +126,7 @@ def _openai_parse(raw_text: str, api_key: str, model: str, timeout_seconds: floa
             payload = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
         raise AmbientAIError(f"structured parser HTTP error {exc.code}") from exc
-    except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+    except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
         raise AmbientAIError("structured parser request failed") from exc
 
     parsed = AmbientEventAnalysis.model_validate_json(_response_text(payload))
