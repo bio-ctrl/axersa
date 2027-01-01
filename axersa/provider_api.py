@@ -7,6 +7,7 @@ import hmac
 import json
 from datetime import date, datetime, timezone
 from typing import Any
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
@@ -120,16 +121,24 @@ def create_provider_router(
         state: str | None = None,
         error: str | None = None,
     ) -> RedirectResponse:
-        if error:
-            return RedirectResponse("/?provider_error=authorization_denied", status_code=303)
         if provider_service is None:
             raise HTTPException(status_code=503, detail="encrypted provider storage is not configured")
+        if error:
+            # Consume the one-time state even when the user declines authorization.
+            provider_service.token_store.consume_oauth_state(state or "", provider)
+            return RedirectResponse(
+                "/?provider_error=authorization_denied",
+                status_code=303,
+            )
         try:
             result = provider_service.finish_connect(provider, code or "", state or "")
         except ProviderIntegrationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return RedirectResponse(
-            "/?provider_connected=" + result["provider"],
+            "/?" + urlencode({
+                "provider_connected": result["provider"],
+                "subject_id": result["subject_id"],
+            }),
             status_code=303,
         )
 
