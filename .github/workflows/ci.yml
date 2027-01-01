@@ -51,7 +51,7 @@ jobs:
             fi
             sleep 1
           done
-          curl --fail http://127.0.0.1:8765/ | grep -q "The human signal"
+          curl --fail http://127.0.0.1:8765/ | grep -q "Your diabetes data"
           curl --fail http://127.0.0.1:8765/api/ledger/verify | grep -q '"valid":true'
           kill "$SERVER_PID"
           wait "$SERVER_PID" || true
