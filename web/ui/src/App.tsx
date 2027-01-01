@@ -344,6 +344,13 @@ export function App() {
       });
       setLoginOpen(false);
       setLoginPassword("");
+      const [config, localRuntime] = await Promise.all([
+        api<{ demo_enabled: boolean; mode: string }>("/api/config"),
+        api<CompanionRuntime>("/api/companion/status")
+      ]);
+      setDemoEnabled(config.demo_enabled);
+      setMode(config.mode);
+      setRuntime(localRuntime);
       await refreshAll();
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Sign-in failed.");
