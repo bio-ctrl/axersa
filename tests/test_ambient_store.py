@@ -26,7 +26,7 @@ def test_schema_migration_is_idempotent_and_preserves_existing_ledger(tmp_path):
         } <= tables
         assert connection.execute(
             "SELECT MAX(version) FROM axersa_schema_migrations"
-        ).fetchone()[0] == 2
+        ).fetchone()[0] == 3
 
 
 def test_records_and_day_queries_are_subject_scoped(tmp_path):
@@ -92,7 +92,7 @@ def test_partial_biometric_update_preserves_existing_fields(tmp_path):
     assert biometrics[0]["sleep_minutes"] == 420
 
 
-def test_v1_ambient_table_gets_additive_v2_column_migration(tmp_path):
+def test_v1_ambient_table_gets_additive_v3_encryption_migration(tmp_path):
     import sqlite3
 
     database = tmp_path / "previous-version.sqlite3"
@@ -117,7 +117,7 @@ def test_v1_ambient_table_gets_additive_v2_column_migration(tmp_path):
             ).fetchall()
         }
     assert "external_processing_requested" in columns
-    assert 1 in versions and 2 in versions
+    assert 1 in versions and 3 in versions
 
 
 def test_sensitive_measurements_and_ambient_notes_are_encrypted_at_rest(tmp_path):
