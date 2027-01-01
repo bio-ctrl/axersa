@@ -56,6 +56,27 @@
         <article class="panel fleet-panel"><div class="panel-head"><div><div class="eyebrow">04 — FLEET OVERVIEW</div><h2>Team signal map</h2></div><span class="count-pill" id="fleet-count">00 SUBJECTS</span></div><div class="fleet-summary" id="fleet-summary"><div class="empty-state">No connected subjects. Ingest data or start the labeled demo.</div></div><div class="panel-caption">Pseudonymous operations view · never a fitness-for-duty ranking</div></article>
         <article class="panel activity-panel"><div class="panel-head"><div><div class="eyebrow">05 — AUTONOMOUS DISPATCH</div><h2>Action feed</h2></div><span class="live-tag"><i></i> EVENT LOG</span></div><div id="action-feed" class="action-feed"><div class="empty-state">No state transitions recorded.</div></div></article>
       </section>
+      <section class="lower-grid context-grid">
+        <article class="panel score-panel">
+          <div class="panel-head"><div><div class="eyebrow">07 — DAILY CONTEXT</div><h2>Metabolic &amp; recovery context</h2></div><span class="count-pill">COVERAGE INDEX</span></div>
+          <div class="score-display"><strong id="daily-score">—</strong><span>/100</span></div>
+          <div id="score-status" class="score-status neutral">AWAITING DATA</div>
+          <div id="score-breakdown" class="score-breakdown"><div class="empty-state">Daily coverage components appear when a subject is selected.</div></div>
+          <p class="score-disclaimer">This experimental score measures data coverage and context logging only. It does not measure metabolic health, glucose control, recovery, or medical readiness.</p>
+        </article>
+        <article class="panel ambient-panel">
+          <div class="panel-head"><div><div class="eyebrow">08 — AMBIENT CONTEXT</div><h2>Log a moment</h2></div><span class="live-tag"><i></i> USER CONTROLLED</span></div>
+          <form id="ambient-form">
+            <label class="ambient-label" for="ambient-note">TYPE A NOTE OR PASTE AN APPROVED VOICE TRANSCRIPT</label>
+            <textarea id="ambient-note" maxlength="2000" required placeholder="Example: I logged breakfast at 8 AM, then took an afternoon walk."></textarea>
+            <label class="consent-row"><input id="ambient-consent" type="checkbox" required> I consent to storing this note in this local Axersa instance.</label>
+            <label class="consent-row"><input id="ambient-external" type="checkbox"> Also send this note to the configured external AI parser for structured extraction.</label>
+            <button class="button ambient-submit" id="ambient-submit" type="submit">Parse &amp; save context <span>↗</span></button>
+          </form>
+          <div class="ambient-event-list" id="ambient-event-list"><div class="empty-state">No ambient notes recorded for this subject.</div></div>
+          <p class="score-disclaimer">No microphone is activated. Notes are submitted only when you press the button. External processing is off unless separately selected.</p>
+        </article>
+      </section>
       <section class="panel ledger-panel"><div class="panel-head"><div><div class="eyebrow">06 — VERIFIABLE AUDIT</div><h2>Ledger inspector</h2></div><div class="ledger-status"><span class="check-mark">✓</span><span id="ledger-status">VERIFYING CHAIN</span><b id="ledger-count">0 EVENTS</b></div></div><div class="ledger-table-wrap"><table><thead><tr><th>EVENT</th><th>SUBJECT</th><th>ORIGIN</th><th>RECORDED</th><th>HASH</th><th>STATUS</th></tr></thead><tbody id="ledger-rows"><tr><td colspan="6" class="empty-cell">Ledger is ready for incoming events.</td></tr></tbody></table></div><div class="ledger-bottom"><span>SHA-256 chained · append-only SQLite · local filesystem</span><span id="ledger-head" class="mono">GENESIS</span></div></section>
       <footer><span>AXERSA <span class="footer-dot">·</span> SIGNAL INTELLIGENCE SYSTEMS</span><span>BUILD 0.1.0 <span class="footer-dot">·</span> LOCAL INSTANCE</span></footer>
       <div class="safety-note">Axersa is a software demo. Not a medical device, diagnostic system, treatment tool or validated cognitive/readiness predictor. Synthetic demo signals are never represented as field data. Do not use these outputs for medical or employment decisions.</div>
