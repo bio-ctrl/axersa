@@ -14,6 +14,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
+import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
+import {
+  SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarGroup,
+  SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton,
+  SidebarFooter, SidebarInset, SidebarTrigger
+} from "@/components/ui/sidebar";
+import {
+  CartesianGrid, Line, LineChart, Tooltip as RechartsTooltip, XAxis, YAxis
+} from "recharts";
 
 type Subject = {
   subject_id: string;
@@ -129,43 +138,35 @@ function MetricCard({ label, value, unit, caption, icon: Icon, accent = "blue" }
   );
 }
 function TrendChart({ timeline }: { timeline: Timeline }) {
-  const points = timeline.glucose || [];
-  const line = useMemo(() => {
-    if (!points.length) return "";
-    const values = points.map((point) => Number(point.value)).filter(Number.isFinite);
-    if (!values.length) return "";
-    const min = Math.min(...values) - 8;
-    const max = Math.max(...values) + 8;
-    const range = Math.max(1, max - min);
-    return values.map((value, index) => {
-      const x = 18 + (index / Math.max(1, values.length - 1)) * 564;
-      const y = 150 - ((value - min) / range) * 122;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(" ");
-  }, [points]);
+  const chartData = useMemo(() => (timeline.glucose || []).map((point) => ({
+    time: when(point.timestamp),
+    glucose: Number(point.value),
+    source: point.source || "unknown"
+  })).filter((point) => Number.isFinite(point.glucose)), [timeline.glucose]);
+
   return (
-    <div className="relative mt-4 h-48 overflow-hidden rounded-lg border bg-slate-50/70 p-3">
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,.12)_1px,transparent_1px)] bg-[size:48px_40px]" />
-      {points.length ? (
-        <svg viewBox="0 0 600 170" className="relative h-full w-full" role="img" aria-label="Historical glucose observations">
-          <polyline points={line} fill="none" stroke="#175cd3" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          {line.split(" ").map((point, index) => {
-            const [cx, cy] = point.split(",");
-            return <circle key={index} cx={cx} cy={cy} r="3.5" fill="#175cd3" stroke="white" strokeWidth="2" />;
-          })}
-        </svg>
+    <div className="mt-4">
+      {chartData.length ? (
+        <ChartContainer
+          id="glucose-history"
+          config={{ glucose: { label: "Glucose", color: "hsl(var(--chart-1))" } }}
+          className="h-52 w-full !aspect-auto"
+        >
+          <LineChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} accessibilityLayer>
+            <CartesianGrid vertical={false} strokeDasharray="3 5" />
+            <XAxis dataKey="time" tickLine={false} axisLine={false} tickMargin={9} minTickGap={28} />
+            <YAxis tickLine={false} axisLine={false} tickMargin={8} width={42} />
+            <RechartsTooltip cursor={{ stroke: "hsl(var(--border))", strokeDasharray: "4 4" }} content={<ChartTooltipContent />} />
+            <Line dataKey="glucose" type="monotone" stroke="var(--color-glucose)" strokeWidth={2.25} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "hsl(var(--background))" }} />
+          </LineChart>
+        </ChartContainer>
       ) : (
-        <div className="relative flex h-full flex-col items-center justify-center gap-2 text-center">
+        <div className="flex h-52 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 text-center">
           <Activity className="size-5 text-muted-foreground/60" />
           <p className="text-sm font-medium text-foreground">No historical samples yet</p>
           <p className="max-w-xs text-xs text-muted-foreground">Connect an authorized source or start the labeled demo stream to populate this chart.</p>
         </div>
       )}
-      <div className="absolute bottom-2 left-3 right-3 flex justify-between text-[10px] text-muted-foreground">
-        <span>{points[0] ? when(points[0].timestamp) : "—"}</span>
-        <span>{points.length} observations</span>
-        <span>{points.length ? when(points[points.length - 1].timestamp) : "—"}</span>
-      </div>
     </div>
   );
 }
@@ -455,44 +456,51 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <SidebarProvider>
       <div className="flex min-h-screen">
-        <aside className="hidden w-[244px] shrink-0 flex-col border-r bg-card md:flex">
-          <div className="flex h-[72px] items-center gap-3 border-b px-5">
-            <div className="grid size-9 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">A</div>
-            <div>
+        <Sidebar>
+          <SidebarHeader>
+            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">A</div>
+            <div className="min-w-0 group-data-[collapsed=true]/sidebar:hidden">
               <p className="text-sm font-bold tracking-[0.16em]">AXERSA</p>
               <p className="text-[10px] text-muted-foreground">SIGNAL INTELLIGENCE</p>
             </div>
-          </div>
-          <div className="px-3 pt-6">
-            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Workspace</p>
-            <nav className="flex flex-col gap-1">
-              {navItems.map(({ value, label, icon: Icon }) => (
-                <Button
-                  key={value}
-                  type="button"
-                  variant={section === value ? "secondary" : "ghost"}
-                  className={cx("h-10 justify-start px-3 font-medium", section === value && "bg-accent text-accent-foreground")}
-                  onClick={() => setSection(value)}
-                >
-                  <Icon className="size-4" /> {label}
-                </Button>
-              ))}
-            </nav>
-          </div>
-          <div className="mt-auto p-4">
-            <Separator className="mb-4" />
-            <div className="rounded-lg border bg-muted/50 p-3">
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+              <SidebarMenu>
+                {navItems.map(({ value, label, icon: Icon }) => (
+                  <SidebarMenuItem key={value}>
+                    <SidebarMenuButton
+                      isActive={section === value}
+                      tooltip={label}
+                      onClick={() => setSection(value)}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span className="truncate group-data-[collapsed=true]/sidebar:hidden">{label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <div className="rounded-lg border bg-muted/50 p-3 group-data-[collapsed=true]/sidebar:hidden">
               <div className="flex items-center gap-2 text-xs font-semibold"><ShieldCheck className="size-4 text-primary" /> Private by design</div>
               <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Provider credentials stay server-side. Local inference has no hosted fallback.</p>
             </div>
-            <a href="/legacy" className="mt-3 inline-flex items-center gap-2 px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground">Open classic dashboard <ChevronRight className="size-3" /></a>
-          </div>
-        </aside>
+            <a href="/legacy" title="Open classic dashboard" className="mt-2 inline-flex items-center gap-2 rounded-md px-2 py-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground">
+              <ChevronRight className="size-3 shrink-0" />
+              <span className="group-data-[collapsed=true]/sidebar:hidden">Open classic dashboard</span>
+            </a>
+          </SidebarFooter>
+        </Sidebar>
 
-        <div className="min-w-0 flex-1">
+        <SidebarInset>
           <header className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-7">
             <div className="flex min-w-0 items-center gap-3">
+              <SidebarTrigger className="hidden md:inline-flex" />
               <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground md:hidden">A</div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{sectionTitles[section]}</p>
@@ -729,8 +737,9 @@ export function App() {
             </footer>
             <p className="mt-2 max-w-4xl text-[10px] leading-5 text-muted-foreground">Axersa and Axi do not diagnose, classify measurements as safe or unsafe, recommend treatment, or make medication/insulin decisions. Synthetic demo data and model output are not for medical decisions.</p>
           </main>
-        </div>
+        </SidebarInset>
       </div>
+      </SidebarProvider>
 
       <Dialog open={loginOpen} onOpenChange={setLoginOpen}>
         <DialogContent>
