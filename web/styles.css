@@ -841,7 +841,8 @@ footer{
 }
 @media(prefers-reduced-motion:reduce){
   .hero-cycle-track,.signal-marquee-track{animation:none;transform:none;will-change:auto}
+  .signal-marquee-track{width:100%}
   .hero-cycle-track>span:not(:first-child),.signal-marquee-set:not(:first-child){display:none}
-  .signal-marquee-set{flex-wrap:wrap;justify-content:center;gap:10px 16px}
+  .signal-marquee-set{width:100%;box-sizing:border-box;flex-wrap:wrap;justify-content:center;gap:10px 16px}
   .signal-marquee{-webkit-mask-image:none;mask-image:none}
 }
