@@ -71,11 +71,15 @@ def create_ambient_router(
             "sleep_minutes": summary.sleep_minutes,
             "strain_score": summary.strain_score,
         }
-        try:
-            service.ingest_wearable(wearable_payload)
-        except DuplicateEventError:
-            # An identical daily summary was already projected into the live signal view.
-            pass
+        if any(
+            wearable_payload[field] is not None
+            for field in ("hrv_ms", "resting_heart_rate_bpm", "sleep_minutes", "strain_score")
+        ):
+            try:
+                service.ingest_wearable(wearable_payload)
+            except DuplicateEventError:
+                # An identical daily summary was already projected into the live signal view.
+                pass
         return {"accepted": True, "summary": saved}
 
     @router.post("/api/ambient/events")
