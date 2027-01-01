@@ -45,6 +45,12 @@ def test_companion_blocks_treatment_and_dose_requests_without_model(tmp_path, mo
         assert response.status_code == 200
         assert response.json()["runtime"] == "Axersa safety boundary"
         assert "can't diagnose" in response.json()["answer"]
+        interpretation = client.post("/api/companion/chat", json={
+            "subject_id": "companion-subject",
+            "message": "Is this glucose reading safe?",
+        })
+        assert interpretation.status_code == 200
+        assert interpretation.json()["runtime"] == "Axersa safety boundary"
 
 
 
