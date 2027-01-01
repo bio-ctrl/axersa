@@ -118,3 +118,69 @@ def test_v1_ambient_table_gets_additive_v2_column_migration(tmp_path):
         }
     assert "external_processing_requested" in columns
     assert 1 in versions and 2 in versions
+
+
+def test_sensitive_measurements_and_ambient_notes_are_encrypted_at_rest(tmp_path):
+    import sqlite3
+    from cryptography.fernet import Fernet
+
+    database = tmp_path / "encrypted.sqlite3"
+    key = Fernet.generate_key().decode()
+    store = AmbientStore(database, encryption_key=key)
+    day = date(2027, 1, 1)
+    stamp = datetime(2027, 1, 1, 8, tzinfo=timezone.utc)
+    store.record_glucose(GlucoseReading(
+        event_id="encrypted-glucose-001", subject_id="subject-secure",
+        timestamp=stamp, glucose_mg_dl=117, trend_arrow="flat", source="demo",
+    ))
+    store.record_biometrics(BiometricSummary(
+        subject_id="subject-secure", summary_date=day, hrv_ms=48,
+        resting_heart_rate_bpm=61, sleep_minutes=420, source="oura",
+    ))
+    note = "sensitive ambient note unique plaintext marker"
+    event = AmbientEventInput(
+        event_id="encrypted-ambient-001", subject_id="subject-secure",
+        timestamp=stamp, raw_text=note, consent_confirmed=True,
+    )
+    analysis = AmbientEventAnalysis(
+        category="meal", summary="private summary marker", confidence=0.9, needs_review=False,
+    )
+    store.record_ambient_event(event, analysis)
+
+    with sqlite3.connect(database) as connection:
+        for table, column in (
+            ("glucose_readings", "glucose_mg_dl"),
+            ("ambient_events", "raw_text"),
+            ("ambient_events", "summary"),
+        ):
+            raw = str(connection.execute(f"SELECT {column} FROM {table} LIMIT 1").fetchone()[0])
+            assert note not in raw
+            assert "private summary marker" not in raw
+        ambient_raw = str(connection.execute("SELECT raw_text, summary FROM ambient_events").fetchone())
+        assert "sensitive ambient note" not in ambient_raw
+        assert "private summary marker" not in ambient_raw
+    assert store.has_unencrypted_data() is False
+    glucose, biometrics, ambient = store.get_day_inputs("subject-secure", day)
+    assert glucose[0]["glucose_mg_dl"] == 117
+    assert biometrics[0]["hrv_ms"] == 48
+    assert ambient[0]["raw_text"] == note
+    assert store.list_ambient_events("subject-secure")[0]["summary"] == "private summary marker"
+
+
+def test_store_refuses_to_read_encrypted_rows_without_encryption_key(tmp_path):
+    from cryptography.fernet import Fernet
+
+    database = tmp_path / "encrypted.sqlite3"
+    key = Fernet.generate_key().decode()
+    store = AmbientStore(database, encryption_key=key)
+    day = date(2027, 1, 1)
+    store.record_biometrics(BiometricSummary(
+        subject_id="subject-secure", summary_date=day, hrv_ms=48, source="oura",
+    ))
+    missing_key_store = AmbientStore(database)
+    try:
+        missing_key_store.get_day_inputs("subject-secure", day)
+    except RuntimeError as exc:
+        assert "AXERSA_DATA_ENCRYPTION_KEY" in str(exc)
+    else:
+        raise AssertionError("encrypted measurements must not be readable without key")
