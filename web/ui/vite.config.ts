@@ -20,6 +20,29 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    sourcemap: false
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("/node_modules/recharts/")) return "charts-vendor";
+          if (
+            id.includes("/node_modules/d3-") ||
+            id.includes("/node_modules/victory-vendor/")
+          ) return "charting-primitives";
+          if (
+            id.includes("/node_modules/react/") ||
+            id.includes("/node_modules/react-dom/") ||
+            id.includes("/node_modules/scheduler/")
+          ) return "react-vendor";
+          if (
+            id.includes("/node_modules/@radix-ui/") ||
+            id.includes("/node_modules/lucide-react/") ||
+            id.includes("/node_modules/class-variance-authority/") ||
+            id.includes("/node_modules/clsx/") ||
+            id.includes("/node_modules/tailwind-merge/")
+          ) return "ui-vendor";
+        }
+      }
+    }
   }
 }));
