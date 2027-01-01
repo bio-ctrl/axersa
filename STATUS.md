@@ -547,3 +547,18 @@ This is recorded as developer-reported local verification. No application startu
 - Source files were fetched back from GitHub and checked for the React routes, sidebar/chart integration, post-login configuration reload, and CI build steps. This is source-level verification only; a successful Vite build and browser screenshot/interaction QA are not yet claimed.
 
 **Boundaries:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged. `main` and the Ceres repository remain untouched. The local Codespaces checkout is not updated until the founder pulls this remote feature branch. No live provider account, live local-model runtime, clinical validation, or production security certification is implied.
+
+
+### UI bundle separation and final shadcn dashboard CI — 2027-01-01
+
+**Packaging refinement:** `web/ui/vite.config.ts`, commit `3e13759a4195af2685e1052579df6658c155605b`, now separates React/runtime, charting dependencies, and Radix/Lucide/CVA UI dependencies using Rollup manual chunks. This is a real build-graph split, not a raised Vite warning threshold.
+
+**Final code-head CI:** GitHub Actions run [53216050400](https://github.com/bio-ctrl/axersa/actions/runs/53216050400), run 108, completed successfully against code head `3e13759a4195af2685e1052579df6658c155605b`.
+- Production Vite + TypeScript dashboard build: **passed**.
+- FastAPI runtime install and boot-smoke: **passed**.
+- HTTP checks for `/`, `/legacy`, `/ui-assets/index.html`, and `/api/ledger/verify`: **passed**; all routes returned HTTP 200 and the ledger verification assertion succeeded.
+- Python compilation, dashboard JavaScript syntax check, and full automated test suite: **passed**.
+- `pytest -q`: **71 passed, 1 warning**.
+- This validates build output and server route delivery for the code head. It does not replace interactive browser/responsive QA, actual provider authorization, live local-model inference, clinical validation, or production security review.
+
+**Project state:** This addendum documents only the UI component/frontend work on `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged. The local Codespaces workspace still needs to pull the remote branch and run the documented frontend build before restarting FastAPI.
