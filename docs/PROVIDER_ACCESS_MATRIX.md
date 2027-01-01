@@ -15,9 +15,12 @@ This document separates code that exists from external access gates.
 - Provider credentials are configured only in the server environment.
 - Provider tokens are encrypted at rest using `AXERSA_TOKEN_ENCRYPTION_KEY`.
 - PKCE verifier material and one-use OAuth state are stored server-side; OAuth state is hashed and expires.
-- Dexcom sync is limited to a maximum 30-day query window; provider availability can lag behind the device/app.
+- Dexcom sync is limited to a maximum 30-calendar-day query window. Provider records can lag behind the source device/app; the application does not claim real-time availability.
+- Dexcom records with an unsupported/unknown unit are skipped rather than interpreted as mg/dL. mmol/L values are converted to mg/dL, and provider-record event IDs are deterministic for replay safety.
+- OAuth refresh is serialized within one application process. Multi-worker/multi-instance deployments still require a distributed per-account refresh lock.
 - Oura sync reads only the `daily` scope currently requested. It does not request personal, heartrate, workout, or other scopes.
-- Oura's lowest-heart-rate field is deliberately not relabeled as resting heart rate.
+- Oura's lowest-heart-rate field is deliberately not relabeled as resting heart rate. Multiple sleep periods for a day are combined for duration and HRV coverage.
+- Oura refresh tokens are single-use. As with Dexcom, refresh is serialized only within one process.
 - No provider adapter is allowed to invent values when a field is missing. Missing source measurements stay missing.
 - Disconnect deletes Axersa's local token bundle. It is not necessarily a vendor-side authorization revocation.
 - All real-world provider tests remain pending until approved credentials and an authorized test account are supplied by the provider.
