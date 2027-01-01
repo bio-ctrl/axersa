@@ -124,6 +124,119 @@ async function refreshTimeline() {
     renderChart(await result.json());
   } catch (err) { console.error("timeline refresh failed", err); }
 }
+
+function renderScore(score) {
+  $("daily-score").textContent = fmt(score.overall_score);
+  const status = $("score-status");
+  status.className = "score-status " + (score.status_color || "neutral");
+  status.textContent = (score.status_label || "AWAITING DATA").replaceAll("_", " ") + " · COVERAGE ONLY";
+  const labels = {
+    glucose_coverage: "Glucose samples",
+    biometric_coverage: "Biometric fields",
+    context_coverage: "Context categories",
+    time_coverage: "Time-window spread"
+  };
+  const root = $("score-breakdown");
+  root.replaceChildren();
+  Object.entries(score.components || {}).forEach(([key, value]) => {
+    const row = document.createElement("div");
+    row.className = "score-component";
+    const name = document.createElement("span");
+    name.textContent = labels[key] || key.replaceAll("_", " ");
+    const amount = document.createElement("strong");
+    amount.textContent = String(value) + "/25";
+    row.append(name, amount);
+    root.append(row);
+  });
+}
+function renderAmbientEvents(events) {
+  const root = $("ambient-event-list");
+  root.replaceChildren();
+  if (!events || !events.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "No ambient notes recorded for this subject.";
+    root.append(empty);
+    return;
+  }
+  events.forEach((event) => {
+    const row = document.createElement("div");
+    row.className = "ambient-event";
+    const title = document.createElement("strong");
+    title.textContent = String(event.category || "context").replaceAll("_", " ").toUpperCase();
+    const note = document.createElement("span");
+    note.textContent = event.summary || event.raw_text || "";
+    const time = document.createElement("small");
+    time.textContent = timeLabel(event.timestamp) + (event.needs_review ? " · REVIEW" : "");
+    row.append(title, note, time);
+    root.append(row);
+  });
+}
+async function refreshAmbient() {
+  if (!state.selected) {
+    $("daily-score").textContent = "—";
+    $("score-status").textContent = "SELECT A SUBJECT";
+    $("score-breakdown").replaceChildren();
+    renderAmbientEvents([]);
+    return;
+  }
+  try {
+    const query = "?subject_id=" + encodeURIComponent(state.selected);
+    const results = await Promise.all([
+      fetch("/api/metabolic/score" + query).then(r => {
+        if (!r.ok) throw new Error("Score request failed");
+        return r.json();
+      }),
+      fetch("/api/ambient/events" + query + "&limit=6").then(r => {
+        if (!r.ok) throw new Error("Ambient event request failed");
+        return r.json();
+      })
+    ]);
+    renderScore(results[0]);
+    renderAmbientEvents(results[1].events || []);
+  } catch (err) {
+    console.error("ambient context refresh failed", err);
+    $("score-status").textContent = "CONTEXT SERVICE UNAVAILABLE";
+  }
+}
+async function submitAmbient(event) {
+  event.preventDefault();
+  if (!state.selected) {
+    alert("Select a subject before logging context.");
+    return;
+  }
+  const note = $("ambient-note").value.trim();
+  if (!note) return;
+  const button = $("ambient-submit");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/ambient/events", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        subject_id: state.selected,
+        timestamp: new Date().toISOString(),
+        raw_text: note,
+        consent_confirmed: $("ambient-consent").checked,
+        allow_external_processing: $("ambient-external").checked
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const detail = Array.isArray(result.detail) ? "Check the required consent and note fields." : (result.detail || "Context log failed");
+      throw new Error(detail);
+    }
+    $("ambient-note").value = "";
+    $("ambient-consent").checked = false;
+    $("ambient-external").checked = false;
+    await refreshAmbient();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function refresh() {
   try {
     const results = await Promise.all([
@@ -143,6 +256,7 @@ async function refresh() {
     renderActions(ledger.events);
     renderLedger(ledger, verification);
     await refreshTimeline();
+    await refreshAmbient();
     $("clock").textContent = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
   } catch (err) { console.error("Axersa refresh failed", err); }
 }
@@ -199,6 +313,7 @@ async function init() {
   $("demo-button").hidden = !state.demoEnabled;
   $("mode-label").textContent = config.mode || "LIVE INGEST";
   $("demo-button").addEventListener("click", toggleDemo);
+  $("ambient-form").addEventListener("submit", submitAmbient);
   await refresh();
   connectSocket();
   setInterval(refresh, 15000);
