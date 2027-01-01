@@ -81,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         create_ambient_router(
             ambient_store,
             ledger,
+            service,
             llm_api_key=config.ambient_llm_api_key,
             llm_model=config.ambient_llm_model,
         )
