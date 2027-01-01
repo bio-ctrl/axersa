@@ -17,7 +17,7 @@
     <header class="topbar">
       <a class="wordmark" href="/"><span class="mark">A</span><span>AXERSA</span></a>
       <div class="top-status"><span class="pulse"></span><span id="connection-label">CONNECTING</span><span class="separator">/</span><span id="mode-label">LIVE INGEST</span></div>
-      <div class="top-actions"><button class="button button-quiet" id="demo-button">Start demo stream <span>↗</span></button><div class="avatar">A</div></div>
+      <div class="top-actions"><button class="button button-quiet" id="demo-button">Start demo stream <span>↗</span></button><button class="button" id="logout-button" hidden type="button">Sign out</button><div class="avatar">A</div></div>
     </header>
     <main>
       <section class="intro">
@@ -74,18 +74,54 @@
           <form id="ambient-form">
             <label class="ambient-label" for="ambient-note">TYPE A NOTE OR PASTE AN APPROVED VOICE TRANSCRIPT</label>
             <textarea id="ambient-note" maxlength="2000" required placeholder="Example: I logged breakfast at 8 AM, then took an afternoon walk."></textarea>
+            <div class="voice-capture">
+              <div class="voice-buttons">
+                <button class="button" id="voice-start" type="button">Start voice capture <span>●</span></button>
+                <button class="button" id="voice-stop" type="button" disabled>Stop capture <span>■</span></button>
+              </div>
+              <label class="consent-row"><input id="voice-consent" type="checkbox"> I authorize microphone use for this one user-started transcription session.</label>
+              <div class="voice-status" id="voice-status" role="status">Voice capture is off.</div>
+            </div>
             <label class="consent-row"><input id="ambient-consent" type="checkbox" required> I consent to storing this note in this local Axersa instance.</label>
             <label class="consent-row"><input id="ambient-external" type="checkbox"> Also send this note to the configured external AI parser for structured extraction.</label>
             <button class="button ambient-submit" id="ambient-submit" type="submit">Parse &amp; save context <span>↗</span></button>
           </form>
           <div class="ambient-event-list" id="ambient-event-list"><div class="empty-state">No ambient notes recorded for this subject.</div></div>
-          <p class="score-disclaimer">No microphone is activated. Notes are submitted only when you press the button. External processing is off unless separately selected.</p>
+          <p class="score-disclaimer">Microphone use is never automatic or backgrounded. Speech recognition is provided by the browser and may process audio through the browser vendor's service; Axersa does not save raw audio. Review the transcript before saving. External AI processing is a separate opt-in.</p>
         </article>
+      </section>
+      <section class="panel provider-panel">
+        <div class="panel-head">
+          <div><div class="eyebrow">06 — CONNECTED SIGNAL SOURCES</div><h2>Provider connections</h2></div>
+          <span class="count-pill" id="provider-connection-count">0 CONNECTED</span>
+        </div>
+        <div class="provider-toolbar">
+          <label class="ambient-label" for="provider-subject">AXERSA SUBJECT ID</label>
+          <input id="provider-subject" maxlength="80" placeholder="Select a subject or enter an ID">
+          <button class="button" id="provider-refresh" type="button">Refresh connections</button>
+        </div>
+        <div class="provider-grid" id="provider-grid">
+          <div class="empty-state">Checking available provider integrations.</div>
+        </div>
+        <p class="score-disclaimer">Only sources with configured credentials and actual user authorization are shown as connectable. Source labels are not proof of a vendor connection. Vendor approvals and API credentials remain external prerequisites.</p>
       </section>
       <section class="panel ledger-panel"><div class="panel-head"><div><div class="eyebrow">06 — VERIFIABLE AUDIT</div><h2>Ledger inspector</h2></div><div class="ledger-status"><span class="check-mark">✓</span><span id="ledger-status">VERIFYING CHAIN</span><b id="ledger-count">0 EVENTS</b></div></div><div class="ledger-table-wrap"><table><thead><tr><th>EVENT</th><th>SUBJECT</th><th>ORIGIN</th><th>RECORDED</th><th>HASH</th><th>STATUS</th></tr></thead><tbody id="ledger-rows"><tr><td colspan="6" class="empty-cell">Ledger is ready for incoming events.</td></tr></tbody></table></div><div class="ledger-bottom"><span>SHA-256 chained · append-only SQLite · local filesystem</span><span id="ledger-head" class="mono">GENESIS</span></div></section>
       <footer><span>AXERSA <span class="footer-dot">·</span> SIGNAL INTELLIGENCE SYSTEMS</span><span>BUILD 0.1.0 <span class="footer-dot">·</span> LOCAL INSTANCE</span></footer>
       <div class="safety-note">Axersa is a software demo. Not a medical device, diagnostic system, treatment tool or validated cognitive/readiness predictor. Synthetic demo signals are never represented as field data. Do not use these outputs for medical or employment decisions.</div>
     </main>
+  </div>
+  <div class="auth-overlay" id="auth-overlay" hidden>
+    <div class="auth-card">
+      <div class="eyebrow">AXERSA PRIVATE INSTANCE</div>
+      <h2>Unlock the command surface</h2>
+      <p>Sign in to the configured single-admin instance. Your password is sent only to this Axersa server over the current connection.</p>
+      <form id="auth-form">
+        <label class="ambient-label" for="auth-password">ADMIN PASSWORD</label>
+        <input id="auth-password" type="password" autocomplete="current-password" required maxlength="1024">
+        <button class="button ambient-submit" id="auth-submit" type="submit">Unlock Axersa <span>↗</span></button>
+        <p class="voice-status" id="auth-status" role="status"></p>
+      </form>
+    </div>
   </div>
   <script src="/assets/app.js" defer></script>
 </body>
