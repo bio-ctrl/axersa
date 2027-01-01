@@ -39,7 +39,7 @@ def main() -> None:
 
     dataset = generate_dataset(subject_id=args.subject_id, days=args.days, seed=args.seed)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(dataset, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(dataset, indent=2) + "\n", encoding="utf-8")
 
     if args.ingest:
         total = 0
