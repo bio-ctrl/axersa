@@ -157,10 +157,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await authenticate(request, raw)
         try:
             reading, source = parse_cgm_payload(provider, raw)
-        except ValueError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=exc.errors(include_url=False)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
         payload = reading.model_dump(mode="json")
         payload["source"] = source
         try:
