@@ -512,3 +512,38 @@ This is recorded as developer-reported local verification. No application startu
 **Verification:** The stylesheet write was accepted by GitHub. CSS syntax/build and rendered browser QA have not been run in this session. No React/Tailwind dependencies, shadcn-generated component files, or frontend migration were added by this change; that remains a separate architecture step if the project is to use the actual component source package rather than the current compatible HTML/CSS component layer. No new CI pass is claimed.
 
 **Boundaries:** Only `feat/ambient-context-score` was changed. PR #1 remains open and unmerged. `main` is untouched; the local Codespaces checkout must pull the feature branch before the new stylesheet appears there.
+
+
+## React + shadcn/ui dashboard migration — 2027-01-01
+
+**Design and implementation reference:** The current official shadcn/ui Vite guide and Tailwind v4 documentation were consulted. shadcn/ui is a source-component system for React/Tailwind rather than a drop-in stylesheet; Axersa now has a dedicated React/Vite frontend with repository-owned components and its existing FastAPI APIs remain the data boundary. References: [shadcn Vite installation](https://ui.shadcn.com/docs/installation/vite), [Tailwind v4 and React 19](https://ui.shadcn.com/docs/tailwind-v4), [shadcn Sidebar](https://ui.shadcn.com/docs/components/base/sidebar), [shadcn Charts](https://ui.shadcn.com/docs/components/base/chart).
+
+**React frontend added under `web/ui/`:**
+- Vite + React 19 + TypeScript + Tailwind CSS v4; `components.json` is configured for the `new-york` shadcn style, semantic CSS variables, and local component aliases.
+- Added the shadcn package's Tailwind utilities and a local `cn()` helper using `clsx` and `tailwind-merge`.
+- Added repository-owned UI primitives for Button, Badge, Card, Dialog, Input, Textarea, Separator, Tabs, Table, Alert, Chart, and Sidebar. The component layer uses Radix primitives where appropriate, class-variance-authority, and Lucide icons.
+- Added a composable collapsible sidebar and shadcn chart container/tooltip backed by Recharts. The glucose history visualization now uses a responsive React chart fed from Axersa's existing `/api/timeline` endpoint.
+- Rebuilt the main dashboard around Overview, Signal history, Axi companion, Connections, Journal, and Audit trail sections. Reused the existing FastAPI endpoints and preserved session/CSRF handling, provider OAuth actions, consent gates, explicit synthetic-demo toggle, local-only Axi endpoint, and informational-only medical boundary.
+- Retained Axersa's animated hero phrase and moving signal ribbon with a reduced-motion static mode. Axi's original identity remains Axersa-owned.
+- Corrected the post-login flow so a successful sign-in reloads the API configuration and local-companion runtime state before refreshing dashboard data.
+
+**FastAPI routing and compatibility:**
+- The FastAPI root route now serves `web/ui/dist/index.html` when a React build exists; until that bundle exists, it safely falls back to the original browser dashboard.
+- The original dashboard remains accessible at `/legacy`, including its classic voice-capture interface.
+- The compiled React bundle is mounted at `/ui-assets`. Vite development mode proxies `/api` and `/ws` to FastAPI at port 8765.
+- Updated `README.md`, `.gitignore`, API route tests, and GitHub Actions. CI now installs Node 22, builds the React app in both jobs, and boot-smokes `/`, `/legacy`, and `/ui-assets/index.html`. Push builds are enabled for this feature branch.
+
+**Selected source commits:**
+- FastAPI React-root and legacy route: `c01219a2153eb8ed21994932797250c778f78a65`.
+- React app and base shadcn component scaffold: `02ce0f0149dd0617a997dac33550d6535a03cdfd` through `d3dd45c139b0177ee64b558d715fb00082d22cd6`.
+- UI app integration with sidebar and Recharts: `04350f229d685a44c4591fe8f4ce82ef8edad596`.
+- shadcn Tailwind utilities, chart/sidebar primitives and dependencies: `28643d2a366348f4ef3758d7a1a0ab99324bcc61`, `8051cb3f810b84bba8940fea8b3028b144d3b0ca`, `8e7d66eff71b1c92db9581bfce17aa835a458996`.
+- Strict TypeScript compatibility correction: `0f7bac31b8804e3e6e1b5ef00d35e0691ec28a74` and `6f6ad93166873aefc6acb37e92f7d7d248855ace`.
+- Build pipeline, README, route test, and ignored generated artifacts were updated on the same feature branch.
+
+**CI evidence and correction:**
+- GitHub Actions run [53215778830](https://github.com/bio-ctrl/axersa/actions/runs/53215778830), run 100, was executed on `04350f229d685a44c4591fe8f4ce82ef8edad596`. The React TypeScript build failed because `web/ui/tsconfig.json` targeted ES2020 while the app uses `String.replaceAll`. The Python test job was not used as a substitute for a successful frontend build.
+- Corrected the TypeScript target and libraries to ES2022 and explicitly typed the string-capitalization callback. The next branch-head CI run is required to verify this correction, both build jobs, backend tests, and FastAPI boot smoke.
+- Source files were fetched back from GitHub and checked for the React routes, sidebar/chart integration, post-login configuration reload, and CI build steps. This is source-level verification only; a successful Vite build and browser screenshot/interaction QA are not yet claimed.
+
+**Boundaries:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged. `main` and the Ceres repository remain untouched. The local Codespaces checkout is not updated until the founder pulls this remote feature branch. No live provider account, live local-model runtime, clinical validation, or production security certification is implied.
