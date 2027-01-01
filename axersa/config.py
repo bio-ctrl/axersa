@@ -35,6 +35,7 @@ class Settings:
     garmin_partner_ingress_secret: str | None = None
     admin_password_hash: str | None = None
     session_secret: str | None = None
+    cookie_secure: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -63,4 +64,5 @@ class Settings:
             garmin_partner_ingress_secret=os.getenv("AXERSA_GARMIN_PARTNER_INGRESS_SECRET") or None,
             admin_password_hash=os.getenv("AXERSA_ADMIN_PASSWORD_HASH") or None,
             session_secret=os.getenv("AXERSA_SESSION_SECRET") or None,
+            cookie_secure=_truthy(os.getenv("AXERSA_COOKIE_SECURE"), default=False),
         )
