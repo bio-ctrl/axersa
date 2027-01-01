@@ -340,3 +340,14 @@ The Oura connector is implemented and its mocked tests are part of the passing b
 - Keep Dexcom as the second official OAuth connector; do not build more partner relays until an authorized partner has a real integration need.
 - Harden privacy operations (consent revocation, user export/deletion, retention, key rotation, tenant boundaries, audit access) before any multi-user pilot.
 - Keep native iOS work behind the verified web integration rather than splitting engineering effort prematurely.
+
+
+### Oura-first decision documentation CI — 2027-01-01
+
+The Oura-first web-pilot decision and supporting README/provider-access documentation were committed on this feature branch. GitHub Actions run [53191888818](https://github.com/bio-ctrl/axersa/actions/runs/53191888818), associated with documentation commit `dd025018eaec413ae00828e6740754c32db65646`, completed with conclusion `success`:
+- Python application/scripts compile: **passed**.
+- Dashboard JavaScript syntax check: **passed**.
+- `pytest -q`: **67 passed, 1 warning**.
+- `boot-smoke`: **passed**; the FastAPI app started and the configured HTTP checks succeeded.
+
+This run verifies software behavior for the branch code and CI routes. It does not verify a live Oura account, vendor approval, webhook delivery, clinical validity, independent security certification, or production readiness. PR #1 remains open and unmerged; `main` remains unchanged.
