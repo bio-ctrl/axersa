@@ -12,6 +12,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
+from axersa.ambient_api import create_ambient_router
+from axersa.ambient_store import AmbientStore
 from axersa.config import Settings
 from axersa.demo import run_demo_stream
 from axersa.ingestion import (
@@ -61,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ledger = AuditLedger(config.ledger_path)
     service = AxersaService(ledger)
     manager = ConnectionManager()
+    ambient_store = AmbientStore(config.ledger_path)
 
     app = FastAPI(
         title="Axersa",
@@ -73,6 +76,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ledger = ledger
     app.state.service = service
     app.state.manager = manager
+    app.state.ambient_store = ambient_store
+    app.include_router(
+        create_ambient_router(
+            ambient_store,
+            ledger,
+            llm_api_key=config.ambient_llm_api_key,
+            llm_model=config.ambient_llm_model,
+        )
+    )
     app.state.demo_task = None
     app.state.demo_stop = None
 
