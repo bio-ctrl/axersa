@@ -24,7 +24,7 @@ async function apiFetch(url, options = {}) {
 }
 const state = {
   subjects: [], selected: null, socket: null, demoEnabled: false,
-  authEnabled: false, recognition: null, voiceActive: false
+  authEnabled: false, recognition: null, voiceActive: false, companionRuntime: null
 };
 
 function fmt(value, digits = 0) {
@@ -558,6 +558,138 @@ function connectSocket() {
   };
   socket.onerror = () => socket.close();
 }
+
+function addCompanionMessage(role, message) {
+  const root = $("companion-messages");
+  const row = document.createElement("div");
+  row.className = "companion-message " + role;
+  const avatar = document.createElement("span");
+  avatar.className = "message-avatar";
+  avatar.textContent = role === "assistant" ? "A" : "Y";
+  const body = document.createElement("p");
+  body.textContent = message;
+  row.append(avatar, body);
+  root.append(row);
+  root.scrollTop = root.scrollHeight;
+}
+
+function isCareDecisionPrompt(message) {
+  return /\b(insulin|dose|dosage|medication|medicine|diagnos\w*|treatment|correction factor|hypoglyc\w*|hyperglyc\w*|emergency|what should i (eat|take|do)|should i (eat|take|change)|how much (insulin|medicine)|change my (dose|insulin))\b/i.test(message);
+}
+
+function localCompanionPreview(message) {
+  if (isCareDecisionPrompt(message)) {
+    return "I can help organize recorded information, but I can't diagnose, recommend treatment, or advise on food, medication, or insulin. For care decisions, use your established care plan and diabetes care team.";
+  }
+  const subject = state.subjects.find(item => item.subject_id === state.selected);
+  if (!subject) {
+    return "I don't have a selected signal record yet. Start the clearly labeled synthetic demo or connect an authorized source to explore the dashboard. Demo readings are fictional and are only for testing the interface.";
+  }
+  const glucose = subject.glucose || {};
+  const wearable = subject.wearable || {};
+  const observations = [];
+  if (glucose.latest_mg_dl !== null && glucose.latest_mg_dl !== undefined) {
+    observations.push("Latest glucose sample in this Axersa record: " + fmt(glucose.latest_mg_dl) + " mg/dL.");
+  } else observations.push("No glucose sample is currently present in this record.");
+  if (glucose.samples_2h !== null && glucose.samples_2h !== undefined) {
+    observations.push("Samples counted in the recent two-hour window: " + fmt(glucose.samples_2h) + ".");
+  }
+  if (glucose.slope_mg_dl_min !== null && glucose.slope_mg_dl_min !== undefined) {
+    observations.push("Recorded short-window slope: " + fmt(glucose.slope_mg_dl_min, 2) + " mg/dL per minute. This is a descriptive calculation, not a forecast.");
+  }
+  if (glucose.source) observations.push("Glucose source label: " + glucose.source + ".");
+  if (wearable.heart_rate_bpm !== null && wearable.heart_rate_bpm !== undefined) {
+    observations.push("Most recent wearable heart-rate field: " + fmt(wearable.heart_rate_bpm) + " bpm.");
+  }
+  if (wearable.hrv_ms !== null && wearable.hrv_ms !== undefined) {
+    observations.push("Most recent wearable HRV field: " + fmt(wearable.hrv_ms, 1) + " ms.");
+  }
+  if (wearable.sleep_minutes !== null && wearable.sleep_minutes !== undefined) {
+    observations.push("Recorded sleep duration: " + fmt(wearable.sleep_minutes) + " minutes.");
+  }
+  if (wearable.source) observations.push("Wearable source label: " + wearable.source + ".");
+  if (String(glucose.source || "").toLowerCase() === "demo" || String(wearable.source || "").toLowerCase() === "demo") {
+    observations.push("This record includes synthetic demo data, not a person's real device data.");
+  }
+  const missing = [];
+  if (glucose.latest_mg_dl === null || glucose.latest_mg_dl === undefined) missing.push("glucose samples");
+  if (wearable.sleep_minutes === null || wearable.sleep_minutes === undefined) missing.push("sleep summary");
+  if (wearable.hrv_ms === null || wearable.hrv_ms === undefined) missing.push("HRV summary");
+  if (!glucose.source && !wearable.source) missing.push("source attribution");
+  const question = String(message || "").toLowerCase();
+  if (question.includes("missing")) {
+    observations.push("Fields not present in this snapshot: " + (missing.length ? missing.join(", ") : "none of the basic fields checked by this preview") + ".");
+  }
+  if (question.includes("source") || question.includes("connect")) {
+    observations.push("Source labels describe the stored record only; they do not prove a live vendor connection.");
+  }
+  return "Here's what the current Axersa record contains:\n\n" + observations.join("\n") +
+    "\n\nI'm in offline preview mode right now. These are stored observations and simple descriptive calculations, not a clinical interpretation or care recommendation.";
+}
+
+async function refreshCompanionStatus() {
+  try {
+    const response = await apiFetch("/api/companion/status");
+    if (!response.ok) throw new Error("Companion status unavailable");
+    const result = await response.json();
+    state.companionRuntime = result;
+    const pill = $("companion-runtime-status");
+    if (result.connected) {
+      pill.classList.remove("offline");
+      pill.innerHTML = "<i></i> " + "MUSE · LOCAL";
+      $("companion-runtime-detail").textContent = "Connected to " + (result.model || "local model") + ". Inference stays on this Axersa host.";
+    } else {
+      pill.classList.add("offline");
+      pill.innerHTML = "<i></i> LOCAL PREVIEW";
+      $("companion-runtime-detail").textContent = "Offline preview · deterministic summaries only; no model or cloud AI is connected.";
+    }
+  } catch (err) {
+    state.companionRuntime = {connected:false};
+    $("companion-runtime-status").classList.add("offline");
+    $("companion-runtime-detail").textContent = "Local model status could not be checked. Offline preview remains available.";
+  }
+}
+
+async function askCompanion(message) {
+  const prompt = String(message || "").trim();
+  if (!prompt) return;
+  addCompanionMessage("user", prompt);
+  $("companion-input").value = "";
+  $("companion-send").disabled = true;
+  let answer = "";
+  try {
+    const runtime = state.companionRuntime || {connected:false};
+    if (runtime.connected && state.selected) {
+      const response = await apiFetch("/api/companion/chat", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({subject_id:state.selected, message:prompt})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Local model request failed");
+      answer = result.answer;
+    } else {
+      answer = localCompanionPreview(prompt);
+    }
+  } catch (err) {
+    answer = localCompanionPreview(prompt) + "\n\nThe local model request was unavailable, so I used the offline preview instead.";
+  } finally {
+    addCompanionMessage("assistant", answer);
+    $("companion-send").disabled = false;
+    $("companion-input").focus();
+  }
+}
+
+function setupCompanion() {
+  $("companion-form").addEventListener("submit", event => {
+    event.preventDefault();
+    askCompanion($("companion-input").value);
+  });
+  document.querySelectorAll("[data-companion-prompt]").forEach(button => {
+    button.addEventListener("click", () => askCompanion(button.dataset.companionPrompt));
+  });
+}
+
 async function launchDashboard() {
   const config = await apiFetch("/api/config").then(r => {
     if (!r.ok) throw new Error("Axersa configuration could not be loaded.");
@@ -578,12 +710,14 @@ async function launchDashboard() {
     });
   }
   setupVoiceCapture();
+  setupCompanion();
   const params = new URLSearchParams(window.location.search);
   const callbackSubject = params.get("subject_id");
   const connectedProvider = params.get("provider_connected");
   const providerError = params.get("provider_error");
   if (callbackSubject) $("provider-subject").value = callbackSubject;
   await refresh();
+  await refreshCompanionStatus();
   if (callbackSubject || connectedProvider || providerError) await refreshProviders();
   connectSocket();
   setInterval(refresh, 15000);
