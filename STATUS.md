@@ -458,3 +458,19 @@ This is recorded as developer-reported local verification. No application startu
 **Verification:** The updated stylesheet was fetched back from the feature branch and checked for the new design-system marker, signal-orange token, technical-grid rules, and preservation of the original stylesheet prefix. This verifies the GitHub file update only; visual browser QA, responsive screenshot review, and a fresh CI run for this CSS commit remain outstanding.
 
 **Boundaries:** `main` remains unchanged. PR #1 remains open and unmerged. No Ceres application logic, credentials, or source files were copied into Axersa.
+
+
+### Ceres live-site visual translation — 2027-01-01
+
+**Reference inspected:** [https://ceres-ceres17.vercel.app/](https://ceres-ceres17.vercel.app/), fetched successfully on 2027-01-01. This is the live Ceres institutional landing experience, not the archived repository's dark command-console view. The visible page uses a white background, navy typography, restrained blue accents, a compact navigation bar, an editorial serif hero, proof/metadata chips, and a large centered interactive console with clean bordered cards.
+
+**Axersa implementation on `feat/ambient-context-score`:**
+- `web/styles.css`, commit `06a2105af128e85b9b0a5af3744baf6144c0023a`: appended a new responsive light institutional visual system using white surfaces, navy text, blue primary actions, subtle gray borders, soft card shadows, cleaner typography, pale technical chart grids, and light Axi chat/command surfaces. Axi's original mascot art and Axersa's diabetes-first content remain intact.
+- `web/index.html`, commit `4c8616fa864d631e3a4650e2021270c376701d2b`: changed the browser theme color to white to match the new interface.
+- Preserved the existing section structure, interactive element IDs, JavaScript/API hooks, connection controls, and safety disclaimer. No Ceres application code, copy, or assets were imported.
+
+**Remote verification:** Both edited files were fetched back from GitHub and checked for the new design tokens, responsive rules, light browser theme, retained Axi/dashboard section IDs, and retained medical-safety disclosure. This verifies the committed file contents only, not rendered browser appearance.
+
+**CI state:** GitHub Actions PR check run [53213415369](https://github.com/bio-ctrl/axersa/actions/runs/53213415369), run 71, was observed as `queued` for commit `4c8616fa864d631e3a4650e2021270c376701d2b`. No passing result is claimed yet.
+
+**Boundaries:** PR #1 remains open and unmerged. `main` remains unchanged. The founder's Codespaces checkout does not receive remote commits until it is pulled. Live provider connectivity, model availability, clinical validity, production security, and medical-device readiness are not established by this visual update.
