@@ -154,3 +154,53 @@ def test_new_glucose_endpoint_updates_original_live_signal_snapshot(tmp_path):
             params={"subject_id": "new-endpoint-subject"},
         ).json()
         assert explanation["observed_state"] == "GLUCOSE_RISING"
+
+
+
+def test_apple_healthkit_sources_are_accepted_by_both_native_upload_routes(tmp_path):
+    with make_client(tmp_path) as client:
+        stamp = datetime(2027, 1, 1, 8, tzinfo=timezone.utc).isoformat()
+        glucose = client.post("/api/metabolic/glucose", json={
+            "event_id": "healthkit-glucose-001",
+            "subject_id": "healthkit-subject",
+            "timestamp": stamp,
+            "glucose_mg_dl": 110,
+            "source": "apple_healthkit",
+        })
+        assert glucose.status_code == 200
+        biometric = client.post("/api/metabolic/biometrics", json={
+            "subject_id": "healthkit-subject",
+            "summary_date": "2027-01-01",
+            "hrv_ms": 49,
+            "resting_heart_rate_bpm": 62,
+            "sleep_minutes": 425,
+            "source": "apple_healthkit",
+        })
+        assert biometric.status_code == 200
+        glucose_rows, biometric_rows, _ = client.app.state.ambient_store.get_day_inputs(
+            "healthkit-subject", date(2027, 1, 1)
+        )
+        assert len(glucose_rows) == 1
+        assert glucose_rows[0]["source"] == "apple_healthkit"
+        assert biometric_rows[0]["source"] == "apple_healthkit"
+
+
+def test_reposting_identical_daily_biometrics_does_not_duplicate_live_events(tmp_path):
+    with make_client(tmp_path) as client:
+        payload = {
+            "subject_id": "subject-biometric-idempotency",
+            "summary_date": "2027-01-01",
+            "hrv_ms": 48,
+            "sleep_minutes": 410,
+            "source": "oura",
+        }
+        first = client.post("/api/metabolic/biometrics", json=payload)
+        second = client.post("/api/metabolic/biometrics", json=payload)
+        assert first.status_code == 200 and second.status_code == 200
+        ledger_events = client.get("/api/ledger").json()["events"]
+        wearable_events = [
+            row for row in ledger_events
+            if row["event_type"] == "telemetry.wearable"
+            and row["subject_id"] == "subject-biometric-idempotency"
+        ]
+        assert len(wearable_events) == 1
