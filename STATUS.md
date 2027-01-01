@@ -495,3 +495,20 @@ This is recorded as developer-reported local verification. No application startu
 - Motion is decorative only; users who enable reduced motion receive static headline and ticker text.
 
 **Synchronization:** Remote branch updated; the founder's local Codespaces checkout is not updated until it is fast-forwarded from `origin/feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged.
+
+
+## Axersa UI system refactor — 2027-01-01
+
+**Reference:** [shadcn/ui](https://github.com/shadcn-ui/ui), its semantic theme roles, restrained component variants, consistent control sizing, bordered cards, accessible focus treatment, and responsive dashboard patterns. The official shadcn documentation describes it as source components for React styled with Tailwind; Axersa's current browser client is still FastAPI-served vanilla HTML/CSS/JavaScript, so this delivery deliberately does not claim that React shadcn components or Tailwind have been installed.
+
+**Implementation:** `web/styles.css`, commit `16a4c29409e99b59b6c130c2bde334bc0a1cbafe`, on `feat/ambient-context-score`.
+- Replaced the accumulated conflicting CSS overrides with one cohesive stylesheet.
+- Established semantic shadcn-style tokens: background/foreground, card, popover, primary, secondary, muted, accent, destructive, border, input, ring, radius, and elevation.
+- Standardized button sizes and variants, card surfaces, badges/status pills, form controls, chat bubbles, data rows, tables, focus states, and disabled states.
+- Removed the decorative ambient glows, oversized glass gradients, excessive shadows, and inconsistent corner radii in favor of a restrained institutional interface.
+- Kept Axersa's editorial headline and original Axi mascot; preserved the kinetic headline and signal ticker with reduced-motion support.
+- Retained existing DOM IDs and class contracts so `web/app.js` and FastAPI endpoints continue to own the existing dashboard behavior.
+
+**Verification:** The stylesheet write was accepted by GitHub. CSS syntax/build and rendered browser QA have not been run in this session. No React/Tailwind dependencies, shadcn-generated component files, or frontend migration were added by this change; that remains a separate architecture step if the project is to use the actual component source package rather than the current compatible HTML/CSS component layer. No new CI pass is claimed.
+
+**Boundaries:** Only `feat/ambient-context-score` was changed. PR #1 remains open and unmerged. `main` is untouched; the local Codespaces checkout must pull the feature branch before the new stylesheet appears there.
