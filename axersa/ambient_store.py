@@ -165,11 +165,13 @@ class AmbientStore:
                     sleep_score, sleep_minutes, strain_score, source, created_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(subject_id, summary_date, source) DO UPDATE SET
-                    hrv_ms=excluded.hrv_ms,
-                    resting_heart_rate_bpm=excluded.resting_heart_rate_bpm,
-                    sleep_score=excluded.sleep_score,
-                    sleep_minutes=excluded.sleep_minutes,
-                    strain_score=excluded.strain_score,
+                    hrv_ms=COALESCE(excluded.hrv_ms, biometric_summaries.hrv_ms),
+                    resting_heart_rate_bpm=COALESCE(
+                        excluded.resting_heart_rate_bpm, biometric_summaries.resting_heart_rate_bpm
+                    ),
+                    sleep_score=COALESCE(excluded.sleep_score, biometric_summaries.sleep_score),
+                    sleep_minutes=COALESCE(excluded.sleep_minutes, biometric_summaries.sleep_minutes),
+                    strain_score=COALESCE(excluded.strain_score, biometric_summaries.strain_score),
                     created_at=excluded.created_at""",
                 (
                     data["subject_id"], data["summary_date"], data["hrv_ms"],
