@@ -30,7 +30,10 @@ class GlucoseReading(AxersaModel):
     trend_arrow: str | None = Field(default=None, max_length=24)
     source: Literal["dexcom", "libre", "nightscout", "custom", "demo"] = "custom"
 
-    _normalize_timestamp = field_validator("timestamp")(_aware_utc)
+    @field_validator("timestamp")
+    @classmethod
+    def normalize_timestamp(cls, value: datetime) -> datetime:
+        return _aware_utc(value)
 
 
 class BiometricSummary(AxersaModel):
@@ -67,7 +70,10 @@ class AmbientEventInput(AxersaModel):
     consent_confirmed: bool
     allow_external_processing: bool = False
 
-    _normalize_timestamp = field_validator("timestamp")(_aware_utc)
+    @field_validator("timestamp")
+    @classmethod
+    def normalize_timestamp(cls, value: datetime) -> datetime:
+        return _aware_utc(value)
 
     @model_validator(mode="after")
     def require_explicit_consent(self) -> "AmbientEventInput":
