@@ -34,6 +34,7 @@ from axersa.providers import ProviderIntegrationService
 from axersa.provider_api import create_provider_router
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+UI_DIST_DIR = WEB_DIR / "ui" / "dist"
 
 
 class LoginRequest(BaseModel):
@@ -460,9 +461,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/")
     async def index() -> FileResponse:
+        built_index = UI_DIST_DIR / "index.html"
+        return FileResponse(built_index if built_index.is_file() else WEB_DIR / "index.html")
+
+    @app.get("/legacy", include_in_schema=False)
+    async def legacy_index() -> FileResponse:
         return FileResponse(WEB_DIR / "index.html")
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
+    if UI_DIST_DIR.is_dir():
+        app.mount("/ui-assets", StaticFiles(directory=UI_DIST_DIR), name="ui-assets")
     return app
 
 
