@@ -26,14 +26,16 @@ Provider names and normalized source labels are not proof of live vendor connect
 
 ## Local launch in Codespaces or a local development environment
 
-Python 3.11+ is required.
+Python 3.11+ and Node.js 20+ are required. Build the React dashboard once after pulling updates:
 
 ```bash
+npm install --prefix web/ui
+npm run build --prefix web/ui
 python -m pip install -e '.[dev]'
 AXERSA_DEMO_ENABLED=true python -m axersa
 ```
 
-Open the forwarded port **8765** in Codespaces or visit `http://127.0.0.1:8765` locally. Keep the forwarded Codespaces port private for development. Synthetic demo records are labeled as synthetic and must never be presented as patient, customer, or field evidence.
+Open the forwarded port **8765** in Codespaces or visit `http://127.0.0.1:8765` locally. The React/shadcn dashboard is served at `/`; the preserved classic browser dashboard is at `/legacy`. Re-run the two npm commands after frontend source changes. Keep the forwarded Codespaces port private for development. Synthetic demo records are labeled as synthetic and must never be presented as patient, customer, or field evidence.
 
 Run the tests:
 
