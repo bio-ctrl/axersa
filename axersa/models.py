@@ -30,7 +30,7 @@ class CGMReading(TelemetryBase):
 
 
 class WearableReading(TelemetryBase):
-    source: Literal["apple_watch", "oura", "garmin", "custom", "demo"] = "custom"
+    source: Literal["apple_watch", "apple_healthkit", "oura", "garmin", "custom", "demo"] = "custom"
     heart_rate_bpm: float | None = Field(default=None, ge=20, le=250)
     hrv_ms: float | None = Field(default=None, gt=0, le=500)
     resting_heart_rate_bpm: float | None = Field(default=None, ge=20, le=250)
