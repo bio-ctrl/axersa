@@ -34,10 +34,10 @@ def compute_daily_metabolic_score(
         "sleep_minutes",
         "strain_score",
     )
-    present_fields = 0
-    if biometric_summaries:
-        latest = biometric_summaries[-1]
-        present_fields = sum(latest.get(field) is not None for field in biometric_fields)
+    present_fields = sum(
+        any(row.get(field) is not None for row in biometric_summaries)
+        for field in biometric_fields
+    )
     biometric_points = round(present_fields / len(biometric_fields) * 25)
 
     categories = {
