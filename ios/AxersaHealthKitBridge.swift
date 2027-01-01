@@ -89,7 +89,8 @@ public final class AxersaHealthKitBridge {
             type: sleepType, from: start, through: end
         )
 
-        let glucose = try await glucoseSamples.map { sample in
+        let glucoseRows = try await glucoseSamples
+        let glucose = glucoseRows.map { sample in
             GlucosePayload(
                 event_id: "healthkit-" + UUID().uuidString.lowercased(),
                 subject_id: subjectID,
