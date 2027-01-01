@@ -48,7 +48,8 @@ def test_health_and_static_dashboard_routes(tmp_path):
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
         assert health.json()["ledger_integrity"] is True
-        assert "The human signal" in client.get("/").text
+        assert "Your diabetes data" in client.get("/").text
+        assert "Meet " in client.get("/").text
 
 
 def test_cgm_and_wearable_ingestion_and_ledger_inspection(tmp_path):
