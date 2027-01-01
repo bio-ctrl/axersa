@@ -150,3 +150,64 @@ The exact request schemas are enforced by Pydantic models in `axersa/models.py`.
 ---
 
 **Status summary:** The initial Axersa software foundation is committed to `main`. The named CI run passed all 21 tests and the boot smoke check. Official provider connectivity, clinical validation, and production security/operations remain future work and must not be represented as completed.
+
+
+## Additive feature delivery — 2027-01-01
+
+**Delivery branch:** `feat/ambient-context-score`  
+**Pull request:** [#1 — Axersa ambient context and daily coverage scoring](https://github.com/bio-ctrl/axersa/pull/1)  
+**Branch status:** Open for review; not merged into `main`.  
+**Implementation commit verified:** `3afe5973052e4ef6d0afcbbcea80fb9841a80a58`  
+**Base `main` commit:** `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`
+
+### Verified evidence
+
+- GitHub Actions run [53184464496](https://github.com/bio-ctrl/axersa/actions/runs/53184464496) completed successfully on the implementation commit above.
+- `pytest -q`: **44 passed** (one upstream Starlette/httpx deprecation warning).
+- `boot-smoke`: **passed**; CI installed the runtime, started the FastAPI app, and checked HTTP routes.
+- The branch compare against `main` reported **22 changed files, 1,818 additions, and 0 deletions**. The branch was 48 commits ahead and 0 behind at verification time.
+
+### Additive implementation inventory
+
+**New runtime modules**
+- `axersa/ambient_models.py` — typed glucose, biometric, ambient-event, analysis, and daily-score contracts.
+- `axersa/ambient_store.py` — versioned SQLite schema (migrations v1 and v2) for context observations and daily coverage output. The original audit table is preserved; the v2 migration adds external-processing-request metadata without replacing existing records.
+- `axersa/ambient_ai.py` — local-rule parser by default; optional strict Structured Outputs via the Responses API with per-event external-processing opt-in and local fallback.
+- `axersa/ambient_api.py` — additive ingestion, context, score, configuration, and explanation routes.
+- `axersa/scoring_engine.py` — transparent 0–100 coverage calculation; physiological values are not scored as good or bad.
+- `axersa/explanation_engine.py` — explains the existing descriptive state rule and the inputs behind the linear extrapolation.
+- `axersa/simulator.py` and `scripts/simulate_user.py` — deterministic, source-labeled multimodal synthetic-data generation and optional local ingestion.
+
+**New tests**
+- `tests/test_ambient_ai.py`
+- `tests/test_ambient_api.py`
+- `tests/test_ambient_store.py`
+- `tests/test_explanation_engine.py`
+- `tests/test_scoring_engine.py`
+- `tests/test_simulator.py`
+
+**Modified existing files**
+- `.env.example`, `.gitignore`, `README.md`, `axersa/api.py`, `axersa/config.py`, `web/index.html`, `web/app.js`, and `web/styles.css`.
+
+### Runtime and evidence boundaries
+
+- The daily 0–100 figure is a data/context coverage index only. It is not a metabolic-health, diabetes-control, recovery, or medical-readiness score.
+- The “Why this label” output is a deterministic explanation of software rules and extrapolation inputs; the line is not a validated forecast and must not guide health decisions.
+- No autonomous microphone capture or speech-to-text implementation is included. The interface accepts user-entered text or a transcript the user chooses to paste.
+- Local parsing is the default. A note is sent to an external model only when an API key is configured and that specific event opts into external processing. Audit metadata distinguishes consent requested from external processing actually used; raw note text is excluded from the immutable audit payload.
+- Dexcom, Libre, Nightscout, Apple Watch, Oura, and Garmin values are accepted as normalized source labels. No official vendor account authorization or provider API connector has been implemented or verified.
+- The schema is source-agnostic and does not introduce Type 1/Type 2 treatment logic or condition-based recommendations.
+- The existing local-first prototype is not a certified or production medical system. Authentication, tenant isolation, retention/deletion workflows, formal security review, provider approvals, and clinical validation remain future work.
+
+**Verification commands**
+
+```bash
+python -m pip install -e '.[dev]'
+pytest -q
+python scripts/simulate_user.py --days 14 --output axersa-14-day-synthetic.json
+AXERSA_DEMO_ENABLED=true python -m axersa
+# In a second terminal, after the server is running:
+python scripts/simulate_user.py --ingest --days 14
+```
+
+The simulator is deterministic and synthetic. It must not be represented as patient, field, or customer evidence.
