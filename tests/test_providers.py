@@ -24,8 +24,8 @@ class FakeResponse:
     def __exit__(self, *args):
         return False
 
-    def read(self):
-        return self.payload
+    def read(self, size=-1):
+        return self.payload if size is None or size < 0 else self.payload[:size]
 
 
 def make_service(tmp_path):
