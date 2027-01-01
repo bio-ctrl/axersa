@@ -26,7 +26,7 @@ def test_schema_migration_is_idempotent_and_preserves_existing_ledger(tmp_path):
         } <= tables
         assert connection.execute(
             "SELECT MAX(version) FROM axersa_schema_migrations"
-        ).fetchone()[0] == 1
+        ).fetchone()[0] == 2
 
 
 def test_records_and_day_queries_are_subject_scoped(tmp_path):
