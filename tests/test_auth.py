@@ -59,3 +59,30 @@ def test_network_binding_requires_authentication(tmp_path):
         assert "Non-loopback binding requires" in str(exc)
     else:
         raise AssertionError("non-loopback deployment must not start without admin auth")
+
+
+def test_non_loopback_requires_secure_cookies_and_data_encryption(tmp_path):
+    password_hash = hash_password("deployment-password-for-tests-123")
+    base = dict(
+        host="0.0.0.0",
+        ledger_path=tmp_path / "network.sqlite3",
+        admin_password_hash=password_hash,
+        session_secret="test-session-secret-that-is-longer-than-32-bytes",
+        data_encryption_key="",
+        cookie_secure=False,
+    )
+    try:
+        create_app(Settings(**base))
+    except RuntimeError as exc:
+        assert "AXERSA_DATA_ENCRYPTION_KEY" in str(exc)
+    else:
+        raise AssertionError("network binding must require data encryption")
+
+    try:
+        create_app(Settings(
+            **{**base, "data_encryption_key": __import__("cryptography.fernet").fernet.Fernet.generate_key().decode()}
+        ))
+    except RuntimeError as exc:
+        assert "AXERSA_COOKIE_SECURE" in str(exc)
+    else:
+        raise AssertionError("network binding must require Secure cookies")
