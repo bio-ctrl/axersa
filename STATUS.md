@@ -440,3 +440,21 @@ The founder reported running the following commands in Codespaces on `feat/ambie
 - `python3 -m compileall -q axersa scripts`: **passed** (Python compilation check).
 
 This is recorded as developer-reported local verification. No application startup, browser walkthrough, live provider connection, local LLM inference, or clinical validation is implied by these static checks.
+
+
+### Ceres-inspired Axersa visual-system pass — 2027-01-01
+
+**Reference inspected:** `bio-ctrl/ceres`, archived repository, `main` at `61a18ffb2eb08c701e22dcbb90f2a5ff4d98e4db`. Only read-only inspection was performed; no Ceres files or repository settings were changed.
+
+**Axersa implementation:** `web/styles.css`, commit `392ddbfba4d48419b20d71ed58f81f027550e7f5` on `feat/ambient-context-score`.
+
+**Visual direction adapted from Ceres**
+- Near-black instrument-console canvas and high-contrast panel hierarchy.
+- Fine technical grid treatments, compact monospaced telemetry labels, and restrained signal-orange accents.
+- Sharper panel/control geometry, reduced soft-glass effects, and a more editorial serif display headline.
+- Dark technical treatment for the Axi surface while retaining Axersa's original teal mascot and companion identity.
+- Existing Axersa layout, component IDs, data bindings, API behavior, and JavaScript were preserved; the change appends CSS overrides rather than replacing the existing stylesheet.
+
+**Verification:** The updated stylesheet was fetched back from the feature branch and checked for the new design-system marker, signal-orange token, technical-grid rules, and preservation of the original stylesheet prefix. This verifies the GitHub file update only; visual browser QA, responsive screenshot review, and a fresh CI run for this CSS commit remain outstanding.
+
+**Boundaries:** `main` remains unchanged. PR #1 remains open and unmerged. No Ceres application logic, credentials, or source files were copied into Axersa.
