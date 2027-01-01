@@ -28,7 +28,7 @@ class GlucoseReading(AxersaModel):
     timestamp: datetime
     glucose_mg_dl: float = Field(gt=0, le=1000)
     trend_arrow: str | None = Field(default=None, max_length=24)
-    source: Literal["dexcom", "libre", "nightscout", "custom", "demo"] = "custom"
+    source: Literal["dexcom", "libre", "nightscout", "apple_healthkit", "custom", "demo"] = "custom"
 
     @field_validator("timestamp")
     @classmethod
@@ -44,7 +44,7 @@ class BiometricSummary(AxersaModel):
     sleep_score: float | None = Field(default=None, ge=0, le=100)
     sleep_minutes: int | None = Field(default=None, ge=0, le=1440)
     strain_score: float | None = Field(default=None, ge=0, le=100)
-    source: Literal["apple_watch", "oura", "garmin", "custom", "demo"] = "custom"
+    source: Literal["apple_watch", "apple_healthkit", "oura", "garmin", "custom", "demo"] = "custom"
 
     @model_validator(mode="after")
     def require_a_measurement(self) -> "BiometricSummary":
