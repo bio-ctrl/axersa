@@ -211,3 +211,59 @@ python scripts/simulate_user.py --ingest --days 14
 ```
 
 The simulator is deterministic and synthetic. It must not be represented as patient, field, or customer evidence.
+
+
+
+## Completion pass — 2027-01-01
+
+**Delivery branch:** `feat/ambient-context-score`  
+**Pull request:** [#1 — Axersa ambient context and daily coverage scoring](https://github.com/bio-ctrl/axersa/pull/1)  
+**Status:** Open for review; deliberately not merged. The `main` branch remains unchanged.  
+**Base `main` SHA:** `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`  
+**Verified pre-status-update PR head:** `ef98d6f8457ce0d945d706b17c27c0e4c7d266b4`
+
+### Latest verified software evidence
+
+- GitHub Actions run [53190402746](https://github.com/bio-ctrl/axersa/actions/runs/53190402746) completed successfully against PR head `ef98d6f8457ce0d945d706b17c27c0e4c7d266b4`.
+- `pytest -q`: **67 passed, 1 warning**.
+- `boot-smoke`: **passed**; the workflow installed the runtime, started FastAPI, and checked the health/dashboard/ledger verification routes.
+- The result verifies application behavior for the tested software paths. It is not proof of live vendor account access, sensor accuracy, clinical validity, production readiness, or security certification.
+
+### Completion-pass implementation inventory
+
+**User-initiated voice transcription**
+- Browser SpeechRecognition / webkitSpeechRecognition path in `web/app.js` with explicit Start and Stop controls.
+- Separate microphone permission acknowledgment; transcript remains editable before the separate storage-consent action.
+- Raw microphone audio is not posted to or stored by Axersa. Browser speech providers may process audio externally; on-device-only transcription is not claimed. Capture is never automatically activated or backgrounded.
+
+**Provider integration paths**
+- Dexcom API v3 OAuth authorization-code flow, server-side credentials, token refresh, EGV synchronization, source mapping, mg/dL and mmol/L handling, deterministic event identifiers, replay handling, and date-window limits.
+- Oura API v2 OAuth with PKCE, daily-scope authorization, token refresh, paginated daily sleep/sleep retrieval, per-day aggregation, and replay-safe daily summaries. Oura lowest heart rate is not mislabeled as resting heart rate.
+- Abbott FreeStyle Libre: HMAC-signed normalized partner-ingress endpoint only; no direct self-service Abbott OAuth connector is claimed.
+- Garmin Health: authenticated normalized partner-relay endpoint only; no direct Garmin Health API client is claimed.
+- Apple HealthKit: native Swift read-bridge source, HealthKit usage-description fragment and setup instructions. Python ingestion accepts the Apple HealthKit source label. The repository still lacks a completed Xcode target, Apple signing, on-device verification and a production mobile-session upload client.
+
+**Security and privacy baseline**
+- Single-admin PBKDF2 password verification, signed expiring sessions, CSRF checks, same-origin checks, WebSocket origin/session checks, Secure-cookie support, and security headers.
+- Fernet encryption for new health/context payloads and audit payloads when `AXERSA_DATA_ENCRYPTION_KEY` is configured; OAuth tokens and PKCE verifier use separate `AXERSA_TOKEN_ENCRYPTION_KEY`.
+- Non-loopback startup requires admin authentication, encryption, Secure cookies, signed webhook ingress, and no legacy plaintext rows. Existing immutable audit records are not silently rewritten because doing so would invalidate their existing hashes.
+- Added secret-generation and password-hash helper scripts, security/deployment guidance, provider-access matrix, clinical evidence plan, and evidence matrix.
+
+**Additional test coverage**
+- Provider OAuth and token storage, token refresh, Oura PKCE, Dexcom unit conversion and replay handling, daily aggregation, encrypted rows, session/CSRF controls, network-bind guards, Apple HealthKit API source mapping, and daily biometric replay behavior.
+
+### Remaining external gates — not represented as completed
+
+1. **Dexcom live access:** requires a registered app, developer-program review/approval, private credentials, configured redirect URI, and a user-authorized account. CI uses mocked responses.
+2. **Oura live access:** requires an API application, private credentials, redirect URI, user grant, and data available to that account. CI uses mocked responses.
+3. **Abbott/Garmin:** partner access and an approved vendor relay are external prerequisites. Current code accepts signed normalized partner feeds; it does not impersonate official vendor authorization.
+4. **Apple HealthKit:** Xcode project/target creation, HealthKit capability and entitlement, signing, iOS device tests, user permission UX and secure upload integration remain to be completed on an appropriate Apple development environment.
+5. **Clinical validation:** **not started**. The repository contains an evidence plan only. Synthetic tests and CI cannot substitute for an independently reviewed study and any required ethics/regulatory review.
+6. **Production security/operations:** not certified or audited. Tenant isolation, managed key rotation/KMS, distributed rate limits/session storage, privacy export/deletion/retention UX, backup/restore drills, remote signed audit checkpoints, penetration testing, monitoring, incident response and independent review remain open.
+7. **Always-on or fully on-device voice:** not implemented or claimed. Current voice capture is foreground, user-started browser transcription only.
+
+### Founder operating principles
+
+The founder's ambition and operating principles remain in the project mission above. The execution standard for this completion pass is unchanged: think ambitiously, ship measurable software, and never upgrade a synthetic test, mock provider response, source file, or roadmap item into a claim of live access, clinical proof, or production readiness.
+
+**Current operating rule:** continue work on `feat/ambient-context-score`; preserve `main`; do not merge PR #1 without explicit authorization.
