@@ -5,8 +5,10 @@ this code does not create Dexcom partner status or an Oura API application.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import secrets
+import threading
 import time
 from datetime import date, datetime, time as day_time, timedelta, timezone
 from typing import Any
@@ -59,7 +61,9 @@ def _http_json(url: str, *, method: str = "GET", headers: dict[str, str] | None 
     request = Request(url, data=payload, headers=request_headers, method=method)
     try:
         with urlopen(request, timeout=timeout) as response:
-            raw = response.read()
+            raw = response.read(8 * 1024 * 1024 + 1)
+        if len(raw) > 8 * 1024 * 1024:
+            raise ProviderIntegrationError("provider response exceeded the 8 MiB safety limit")
         parsed = json.loads(raw.decode("utf-8"))
     except HTTPError as exc:
         # Do not include provider response bodies: they can contain account data.
@@ -95,6 +99,9 @@ class ProviderIntegrationService:
         self.ambient_store = ambient_store
         self.service = service
         self.ledger = ledger
+        # In-process serialization avoids two concurrent requests consuming the same
+        # rotating refresh token. Distributed deployments still need a shared lock.
+        self._refresh_lock = threading.RLock()
 
     def _provider_config(self, provider: str) -> dict[str, Any]:
         if provider == "dexcom":
@@ -203,25 +210,30 @@ class ProviderIntegrationService:
 
     def _access_token(self, provider: str, subject_id: str) -> tuple[str, str]:
         config = self._provider_config(provider)
-        bundle = self.token_store.get_tokens(provider, subject_id)
-        if not bundle:
-            raise ProviderIntegrationError("provider is not connected for this subject")
-        expires_at = int(bundle.get("expires_at") or 0)
-        if expires_at <= int(time.time()) + 90:
-            refresh_token = bundle.get("refresh_token")
-            if not refresh_token:
-                self.token_store.delete_tokens(provider, subject_id)
-                raise ProviderIntegrationError("provider authorization expired; reconnect the account")
-            form = {
-                "grant_type": "refresh_token",
-                "refresh_token": refresh_token,
-                "client_id": config["client_id"],
-                "client_secret": config["client_secret"],
-            }
-            payload = _http_json(config["token_url"], method="POST", form=form)
-            bundle = self._token_bundle(payload, old_refresh=refresh_token)
-            self.token_store.save_tokens(provider, subject_id, bundle, config["scopes"])
-        return str(bundle["access_token"]), str(config["base_url"])
+        with self._refresh_lock:
+            # Re-read after acquiring the lock: a concurrent request may already have
+            # refreshed and replaced the single-use token.
+            bundle = self.token_store.get_tokens(provider, subject_id)
+            if not bundle:
+                raise ProviderIntegrationError("provider is not connected for this subject")
+            expires_at = int(bundle.get("expires_at") or 0)
+            if expires_at <= int(time.time()) + 90:
+                refresh_token = bundle.get("refresh_token")
+                if not refresh_token:
+                    self.token_store.delete_tokens(provider, subject_id)
+                    raise ProviderIntegrationError(
+                        "provider authorization expired; reconnect the account"
+                    )
+                form = {
+                    "grant_type": "refresh_token",
+                    "refresh_token": refresh_token,
+                    "client_id": config["client_id"],
+                    "client_secret": config["client_secret"],
+                }
+                payload = _http_json(config["token_url"], method="POST", form=form)
+                bundle = self._token_bundle(payload, old_refresh=refresh_token)
+                self.token_store.save_tokens(provider, subject_id, bundle, config["scopes"])
+            return str(bundle["access_token"]), str(config["base_url"])
 
     def _get_provider_data(self, provider: str, subject_id: str, endpoint: str,
                            params: dict[str, str]) -> dict[str, Any]:
@@ -234,8 +246,8 @@ class ProviderIntegrationService:
     def sync(self, provider: str, subject_id: str, start_date: date, end_date: date) -> dict[str, Any]:
         if start_date > end_date:
             raise ProviderIntegrationError("start_date must be on or before end_date")
-        if (end_date - start_date).days > 30:
-            raise ProviderIntegrationError("sync window is limited to 30 days per request")
+        if (end_date - start_date).days > 29:
+            raise ProviderIntegrationError("sync window is limited to 30 calendar days per request")
         if provider == "dexcom":
             return self._sync_dexcom(subject_id, start_date, end_date)
         if provider == "oura":
@@ -260,23 +272,43 @@ class ProviderIntegrationService:
                 continue
             value = row.get("value")
             stamp = row.get("systemTime") or row.get("displayTime")
-            if value is None or not stamp:
+            unit = str(row.get("unit") or "").strip().lower().replace(" ", "")
+            if value is None or not stamp or unit not in {"mg/dl", "mmol/l"}:
                 skipped += 1
                 continue
             try:
+                numeric_value = float(value)
+                glucose_mg_dl = numeric_value * 18.0182 if unit == "mmol/l" else numeric_value
+                parsed_stamp = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+                if parsed_stamp.tzinfo is None:
+                    # Dexcom receiver timestamps may omit an offset; systemTime is UTC.
+                    parsed_stamp = parsed_stamp.replace(tzinfo=timezone.utc)
+                event_identity = str(
+                    row.get("id")
+                    or f"{stamp}|{numeric_value}|{row.get('displayTime') or ''}"
+                )
+                event_id = "dexcom-" + hashlib.sha256(event_identity.encode("utf-8")).hexdigest()[:32]
                 reading = GlucoseReading(
-                    event_id="dexcom-" + uuid4().hex,
+                    event_id=event_id,
                     subject_id=subject_id,
-                    timestamp=stamp,
-                    glucose_mg_dl=float(value),
+                    timestamp=parsed_stamp,
+                    glucose_mg_dl=glucose_mg_dl,
                     trend_arrow=str(row.get("trend")) if row.get("trend") is not None else None,
                     source="dexcom",
                 )
                 payload = reading.model_dump(mode="json")
                 payload["trend"] = payload.pop("trend_arrow")
-                self.service.ingest_cgm(payload, "dexcom")
-                accepted += 1
-            except (ValueError, TypeError):
+                try:
+                    self.service.ingest_cgm(payload, "dexcom")
+                    accepted += 1
+                except Exception as exc:
+                    # A repeated provider record is idempotent; do not duplicate it.
+                    from axersa.service import DuplicateEventError
+                    if isinstance(exc, DuplicateEventError):
+                        skipped += 1
+                    else:
+                        raise
+            except (ValueError, TypeError, OverflowError):
                 skipped += 1
         self.ledger.append(
             "provider.sync.completed",
@@ -300,17 +332,22 @@ class ProviderIntegrationService:
                       end_date: date) -> list[dict[str, Any]]:
         records: list[dict[str, Any]] = []
         next_token: str | None = None
-        for _ in range(20):
+        for page in range(20):
             params = {"start_date": start_date.isoformat(), "end_date": end_date.isoformat()}
             if next_token:
                 params["next_token"] = next_token
             payload = self._get_provider_data("oura", subject_id, endpoint, params)
             batch = payload.get("data") or []
-            if isinstance(batch, list):
-                records.extend(item for item in batch if isinstance(item, dict))
+            if not isinstance(batch, list):
+                raise ProviderIntegrationError("Oura response did not contain a data list")
+            records.extend(item for item in batch if isinstance(item, dict))
             next_token = payload.get("next_token")
             if not next_token:
-                break
+                return records
+        if next_token:
+            raise ProviderIntegrationError(
+                "Oura returned more than 20 pages; narrow the requested date range"
+            )
         return records
 
     def _sync_oura(self, subject_id: str, start_date: date, end_date: date) -> dict[str, Any]:
@@ -325,19 +362,31 @@ class ProviderIntegrationService:
             day = row.get("day") or str(row.get("bedtime_end") or "")[:10]
             if not day:
                 continue
-            target = by_day.setdefault(day, {})
-            for source_field, target_field in (
-                ("average_hrv", "hrv_ms"),
-                ("total_sleep_duration", "sleep_minutes"),
-            ):
-                value = row.get(source_field)
-                if value is None:
-                    continue
-                try:
-                    numeric = float(value)
-                    target[target_field] = int(round(numeric / 60)) if target_field == "sleep_minutes" else numeric
-                except (TypeError, ValueError):
-                    continue
+            target = by_day.setdefault(
+                day, {"_hrv_weighted_total": 0.0, "_hrv_weight_total": 0.0, "_sleep_seconds": 0.0}
+            )
+            try:
+                hrv_value = row.get("average_hrv")
+                sleep_seconds = float(row.get("total_sleep_duration") or 0)
+                if hrv_value is not None:
+                    hrv_numeric = float(hrv_value)
+                    weight = sleep_seconds if sleep_seconds > 0 else 1.0
+                    target["_hrv_weighted_total"] += hrv_numeric * weight
+                    target["_hrv_weight_total"] += weight
+                if sleep_seconds > 0:
+                    target["_sleep_seconds"] += sleep_seconds
+            except (TypeError, ValueError, OverflowError):
+                continue
+        for metrics in by_day.values():
+            if metrics["_hrv_weight_total"] > 0:
+                metrics["hrv_ms"] = (
+                    metrics["_hrv_weighted_total"] / metrics["_hrv_weight_total"]
+                )
+            if metrics["_sleep_seconds"] > 0:
+                metrics["sleep_minutes"] = int(round(metrics["_sleep_seconds"] / 60))
+            metrics.pop("_hrv_weighted_total", None)
+            metrics.pop("_hrv_weight_total", None)
+            metrics.pop("_sleep_seconds", None)
         for row in daily_sleep:
             day = row.get("day")
             if not day:
