@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
+from uuid import uuid4
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
@@ -16,7 +17,7 @@ from axersa.ambient_models import (
 from axersa.ambient_store import AmbientStore, DuplicateAmbientRecordError
 from axersa.ledger import AuditLedger
 from axersa.explanation_engine import explain_signal_snapshot
-from axersa.service import AxersaService
+from axersa.service import AxersaService, DuplicateEventError
 from axersa.scoring_engine import compute_daily_metabolic_score
 
 
@@ -32,27 +33,35 @@ def create_ambient_router(
 
     @router.post("/api/metabolic/glucose")
     async def record_glucose(reading: GlucoseReading) -> dict[str, Any]:
+        payload = reading.model_dump(mode="json")
+        payload["trend"] = payload.pop("trend_arrow")
         try:
-            saved = store.record_glucose(reading)
-        except DuplicateAmbientRecordError as exc:
+            event, snapshot = service.ingest_cgm(payload, reading.source)
+        except DuplicateEventError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        ledger.append(
-            "metabolic.glucose.recorded",
-            saved,
-            subject_id=reading.subject_id,
-            source=reading.source,
-        )
-        return {"accepted": True, "reading": saved}
+        return {
+            "accepted": True,
+            "reading": payload,
+            "ledger_event_id": event["id"],
+            "observed_state": snapshot["observed_state"],
+        }
 
     @router.post("/api/metabolic/biometrics")
     async def record_biometrics(summary: BiometricSummary) -> dict[str, Any]:
         saved = store.record_biometrics(summary)
-        ledger.append(
-            "metabolic.biometric_summary.recorded",
-            saved,
-            subject_id=summary.subject_id,
-            source=summary.source,
-        )
+        wearable_payload = {
+            "event_id": "ambient-bio-" + uuid4().hex,
+            "subject_id": summary.subject_id,
+            "timestamp": datetime.combine(
+                summary.summary_date, time.max, tzinfo=timezone.utc
+            ).isoformat(),
+            "source": summary.source,
+            "hrv_ms": summary.hrv_ms,
+            "resting_heart_rate_bpm": summary.resting_heart_rate_bpm,
+            "sleep_minutes": summary.sleep_minutes,
+            "strain_score": summary.strain_score,
+        }
+        service.ingest_wearable(wearable_payload)
         return {"accepted": True, "summary": saved}
 
     @router.post("/api/ambient/events")
@@ -75,7 +84,8 @@ def create_ambient_router(
                 "event_id": event.event_id,
                 "category": analysis.category,
                 "parser": analysis.parser,
-                "external_processing": event.allow_external_processing,
+                "external_processing_requested": event.allow_external_processing,
+                "external_processing_used": analysis.parser == "openai_structured_output",
                 "confidence": analysis.confidence,
                 "needs_review": analysis.needs_review,
             },
