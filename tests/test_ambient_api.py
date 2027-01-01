@@ -95,7 +95,7 @@ def test_daily_score_also_reads_existing_telemetry_ingestion(tmp_path):
 
 def test_explanation_route_reports_rule_basis_and_trajectory_scope(tmp_path):
     with make_client(tmp_path) as client:
-        stamp = datetime.now(timezone.utc)
+        stamp = datetime.now(timezone.utc) - timedelta(minutes=15)
         for index, value in enumerate((100, 110, 120)):
             response = client.post("/api/ingest/cgm/custom", json={
                 "event_id": f"explain-cgm-{index:03d}",
