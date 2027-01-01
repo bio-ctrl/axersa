@@ -159,3 +159,300 @@ footer{border-top-color:rgba(151,209,196,.12)}
   .companion-foot{font-size:7px}.companion-prompts{gap:6px}
   .companion-prompts button{font-size:7px;padding:7px 8px}
 }
+
+
+/* Ceres-inspired Axersa signal-console visual system.
+   Keeps Axersa's product structure and Axi identity; adapts the technical
+   grid, instrument-panel hierarchy, mono telemetry labels, and signal accent. */
+:root{
+  color-scheme:dark;
+  --bg:#050608;
+  --panel:rgba(8,10,14,.96);
+  --line:rgba(225,232,240,.12);
+  --line-bright:rgba(255,90,0,.42);
+  --text:#f4f4f2;
+  --muted:#a1a5ad;
+  --dim:#69717d;
+  --gold:#ff5a00;
+  --blue:#9fb3c8;
+  --mint:#a8c8b8;
+  --red:#e58a79;
+  --radius:3px;
+}
+html,body{
+  background:#050608;
+}
+body{
+  background:
+    radial-gradient(ellipse at 50% -24%,rgba(255,90,0,.105),transparent 34rem),
+    linear-gradient(180deg,#090a0d 0%,#050608 58%,#07090c 100%);
+  color:var(--text);
+}
+.ambient{opacity:.055;filter:blur(120px)}
+.ambient-a{background:#ff5a00}
+.ambient-b{background:#6f2da8}
+.shell{max-width:1540px;padding:0 42px}
+.topbar{
+  height:76px;
+  border-bottom:1px solid var(--line);
+}
+.wordmark{
+  font-family:var(--mono);
+  font-size:12px;
+  letter-spacing:.22em;
+}
+.mark{
+  width:29px;height:29px;
+  border:1px solid rgba(255,90,0,.65);
+  border-radius:2px;
+  background:rgba(255,90,0,.07);
+  color:#ff7a36;
+}
+.main-nav a{
+  font:9px var(--mono);
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.main-nav a:hover{color:#ff7a36}
+.top-status{font-size:9px;letter-spacing:.16em}
+.button{
+  border-radius:2px;
+  border-color:var(--line-bright);
+  background:rgba(255,255,255,.025);
+  letter-spacing:.11em;
+  text-transform:uppercase;
+}
+.button:hover{
+  background:rgba(255,90,0,.11);
+  border-color:#ff5a00;
+}
+.button span{color:#ff7a36}
+.avatar{border-radius:2px;border-color:var(--line-bright);color:#ff7a36}
+main{padding:46px 0 32px}
+.intro{margin-bottom:28px}
+.eyebrow{
+  font-size:9px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:#9299a3;
+}
+.eyebrow span{color:var(--gold)}
+h1{
+  margin:18px 0 13px;
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:clamp(46px,5.6vw,76px);
+  font-weight:400;
+  line-height:.98;
+  letter-spacing:-.055em;
+}
+h1 em{
+  color:#ff6a1a;
+  font-style:italic;
+}
+.intro-copy{color:#a2a7b0;max-width:510px}
+.intro-meta{
+  padding:14px 16px;
+  border:1px solid var(--line);
+  background:rgba(7,9,12,.72);
+}
+.intro-meta strong{font:16px var(--mono);letter-spacing:.12em}
+.meta-label{letter-spacing:.2em}
+.panel{
+  border:1px solid var(--line);
+  border-radius:2px;
+  background:linear-gradient(145deg,rgba(13,15,19,.98),rgba(6,8,11,.98));
+  box-shadow:0 14px 42px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.025);
+  backdrop-filter:blur(14px);
+}
+.core-panel,.metrics-panel{padding:24px 26px}
+.panel-head{
+  padding-bottom:13px;
+  border-bottom:1px solid var(--line);
+}
+.panel-head h2{
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:21px;
+  font-weight:400;
+  letter-spacing:-.035em;
+}
+.live-tag{
+  border:1px solid rgba(168,200,184,.25);
+  border-radius:2px;
+  padding:6px 8px;
+  background:rgba(168,200,184,.045);
+}
+.core-stage{
+  background-image:
+    linear-gradient(to right,rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+.core-orbit{border-color:rgba(255,255,255,.1)}
+.orbit-two{border-color:rgba(255,90,0,.17)}
+.core-ring{filter:drop-shadow(0 0 22px rgba(255,90,0,.035))}
+.core-kicker,.orbit-label span,.orbit-label small{
+  font-size:8px;
+  letter-spacing:.2em;
+}
+.core-center strong{font:600 16px var(--mono);letter-spacing:.06em}
+.metric-icon{
+  border-radius:2px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.025);
+}
+.metric-row{border-bottom-color:var(--line)}
+.metric-bottom .mono{letter-spacing:.12em}
+.chart-panel,.fleet-panel,.activity-panel,.score-panel,.ambient-panel,.provider-panel,.ledger-panel{
+  border-radius:2px;
+}
+.chart-panel{padding:23px 26px 18px}
+.chart-head{margin-bottom:13px}
+.chart-frame{
+  background-image:
+    linear-gradient(to right,rgba(255,255,255,.018) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,255,255,.018) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.chart-grid path{stroke:rgba(255,255,255,.12);stroke-dasharray:2 7}
+.chart-footer{letter-spacing:.12em}
+.fleet-card,.provider-card,.score-component,.voice-capture,.ambient-event{
+  border-radius:2px;
+}
+.fleet-card{
+  background:rgba(255,255,255,.018);
+}
+.fleet-card:hover,.fleet-card.selected{
+  border-color:rgba(255,90,0,.55);
+  background:rgba(255,90,0,.055);
+}
+.count-pill,.score-status,.origin-tag{
+  border-radius:2px;
+  letter-spacing:.13em;
+}
+.action-symbol,.message-avatar{
+  border-radius:2px;
+}
+.action-item{border-bottom-color:var(--line)}
+.ledger-panel{background:rgba(7,9,12,.97)}
+th{letter-spacing:.18em}
+td{border-bottom-color:rgba(255,255,255,.075)}
+.provider-card{
+  background:rgba(255,255,255,.018);
+}
+.provider-toolbar input,#ambient-note{
+  border-radius:2px;
+  background:rgba(0,0,0,.48);
+}
+#ambient-note:focus,.provider-toolbar input:focus{
+  outline:1px solid rgba(255,90,0,.58);
+  border-color:rgba(255,90,0,.58);
+}
+.consent-row input{accent-color:var(--gold)}
+.companion-shell{
+  position:relative;
+  border:1px solid rgba(255,90,0,.3);
+  border-left:2px solid #ff5a00;
+  border-radius:2px;
+  background:
+    linear-gradient(to right,rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(112deg,rgba(14,15,18,.98),rgba(7,9,12,.98) 58%,rgba(15,12,11,.98));
+  background-size:36px 36px,36px 36px,auto;
+  box-shadow:0 20px 54px rgba(0,0,0,.28);
+}
+.companion-character{
+  border-right:1px solid rgba(255,255,255,.09);
+}
+.axi-glow{
+  background:radial-gradient(circle,rgba(88,218,195,.22),rgba(66,173,159,.055) 56%,transparent 74%);
+}
+.companion-content h2{
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:32px;
+  font-weight:400;
+  letter-spacing:-.045em;
+}
+.companion-content h2 em{color:#ff7440;font-style:italic}
+.companion-intro{color:#a9adb4}
+.runtime-pill{
+  border-radius:2px;
+  border-color:rgba(255,90,0,.35);
+  color:#ff9a6a;
+  background:rgba(255,90,0,.055);
+  letter-spacing:.14em;
+}
+.runtime-pill i{background:#ff7a36;box-shadow:0 0 9px rgba(255,90,0,.5)}
+.runtime-pill.offline i{background:#d7ad78;box-shadow:none}
+.companion-message p{
+  border-radius:2px;
+  border-color:rgba(255,255,255,.12);
+  background:rgba(2,4,7,.72);
+}
+.companion-message.user p{
+  border-radius:2px;
+  border-color:rgba(255,90,0,.25);
+  background:rgba(255,90,0,.075);
+}
+.message-avatar{border-color:rgba(126,220,200,.22)}
+.companion-prompts button{
+  border-radius:2px;
+  border-color:rgba(255,255,255,.15);
+  color:#b8bdc5;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.companion-prompts button:hover{
+  border-color:rgba(255,90,0,.58);
+  color:#ff9a6a;
+  background:rgba(255,90,0,.075);
+}
+.companion-input-row{
+  border-radius:2px;
+  border-color:rgba(255,90,0,.28);
+  background:rgba(0,0,0,.55);
+}
+.companion-send{
+  border-radius:2px;
+  background:#ff5a00;
+  color:#fff;
+}
+.companion-send:hover{background:#ff7a36}
+.companion-foot{
+  color:#858b95;
+  font:8px var(--mono);
+  letter-spacing:.12em;
+}
+.score-display strong{color:#ff7440}
+.score-component strong{color:#f4f4f2}
+.ambient-event{border-top-color:var(--line)}
+.auth-card{
+  border-radius:2px;
+  border-color:rgba(255,90,0,.32);
+  background:#090b0f;
+}
+footer{
+  border-top-color:var(--line);
+  letter-spacing:.18em;
+}
+.safety-note{color:#858b95}
+::selection{background:#ff5a00;color:#fff}
+:focus-visible{
+  outline:2px solid #ff7a36;
+  outline-offset:3px;
+}
+@media(max-width:900px){
+  .shell{padding:0 24px}
+  .companion-shell{grid-template-columns:170px minmax(0,1fr);gap:18px;padding:20px}
+}
+@media(max-width:600px){
+  .shell{padding:0 14px}
+  .topbar{height:67px}
+  main{padding-top:32px}
+  h1{font-size:46px}
+  .intro-meta{display:none}
+  .companion-shell{grid-template-columns:1fr;gap:8px;padding:17px}
+  .companion-character{height:150px;border-right:0;border-bottom:1px solid rgba(255,255,255,.09)}
+  .axi-mascot{width:145px;height:145px}
+  .companion-content h2{font-size:28px}
+  .core-panel,.metrics-panel,.chart-panel,.fleet-panel,.activity-panel,.ledger-panel,.score-panel,.ambient-panel,.provider-panel{padding:18px 16px}
+}
