@@ -430,3 +430,13 @@ The founder reported the following terminal result while working on `feat/ambien
 - Result: **71 passed, 1 warning in 2.82s**.
 - This is recorded as a developer-reported local run. The exact local HEAD SHA and warning details were not included in the terminal excerpt, so this entry does not attribute the result to a specific commit or characterize the warning.
 - Next verification steps: inspect the warning summary, run `node --check web/app.js`, run `python3 -m compileall -q axersa scripts`, and perform the FastAPI dashboard boot-smoke.
+
+
+### Founder-reported local static verification — 2027-01-01
+
+The founder reported running the following commands in Codespaces on `feat/ambient-context-score`; both returned to the shell prompt without error output:
+
+- `node --check web/app.js`: **passed** (JavaScript syntax check).
+- `python3 -m compileall -q axersa scripts`: **passed** (Python compilation check).
+
+This is recorded as developer-reported local verification. No application startup, browser walkthrough, live provider connection, local LLM inference, or clinical validation is implied by these static checks.
