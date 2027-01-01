@@ -16,11 +16,12 @@ The application fails closed at startup when `AXERSA_HOST` is not loopback unles
 - `AXERSA_SESSION_SECRET` — at least 32 bytes of high-entropy signing material.
 - `AXERSA_DATA_ENCRYPTION_KEY` — Fernet key used for newly written sensitive data and audit payloads.
 - `AXERSA_COOKIE_SECURE=true` — makes session and CSRF cookies Secure for HTTPS deployments.
+- `AXERSA_WEBHOOK_SECRET` — required because normalized CGM/wearable webhook ingress uses HMAC when bypassing the admin browser session.
 - A database with no legacy plaintext audit or health/context records. The server checks this condition and refuses network-bound startup when old plaintext records are present.
 
 Run `python scripts/generate_secrets.py` to generate independent data, token, and session keys. Store the output in GitHub Codespaces Secrets or a deployment secret manager. Do not commit secrets to the repository or a `.env` file tracked by Git.
 
-The included admin session is a **single-admin access gate**, not a complete identity provider. It has an eight-hour signed session, HttpOnly/SameSite cookie, CSRF token, same-origin checks, WebSocket origin/session checks, and an in-process failed-login lockout. It does not provide organization accounts, multi-tenant role management, centralized identity, or distributed rate limiting. Place a TLS-terminating reverse proxy/API gateway in front of any network deployment and configure distributed login/API rate limits there.
+The included admin session is a **single-admin access gate**, not a complete identity provider. It has an eight-hour signed session, HttpOnly/SameSite=Lax cookie (so the OAuth top-level GET callback can return to the same browser), CSRF token, same-origin checks, WebSocket origin/session checks, and an in-process failed-login lockout. It does not provide organization accounts, multi-tenant role management, centralized identity, or distributed rate limiting. Place a TLS-terminating reverse proxy/API gateway in front of any network deployment and configure distributed login/API rate limits there.
 
 ## At-rest encryption
 
