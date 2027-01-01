@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from cryptography.fernet import Fernet, InvalidToken
+
 
 GENESIS_HASH = "0" * 64
 
@@ -23,7 +25,11 @@ def canonical_json(value: Any) -> str:
 
 
 class AuditLedger:
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, encryption_key: str | None = None):
+        try:
+            self._fernet = Fernet(encryption_key.encode("ascii")) if encryption_key else None
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError("AXERSA_DATA_ENCRYPTION_KEY must be a valid Fernet key") from exc
         self.path = Path(path).expanduser()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
@@ -44,6 +50,7 @@ class AuditLedger:
                     subject_id TEXT,
                     source TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
+                    payload_encrypted INTEGER NOT NULL DEFAULT 0,
                     previous_hash TEXT NOT NULL,
                     event_hash TEXT NOT NULL UNIQUE
                 );
@@ -61,6 +68,13 @@ class AuditLedger:
                 END;
                 """
             )
+            columns = {
+                row["name"] for row in self._db.execute("PRAGMA table_info(audit_events)").fetchall()
+            }
+            if "payload_encrypted" not in columns:
+                self._db.execute(
+                    "ALTER TABLE audit_events ADD COLUMN payload_encrypted INTEGER NOT NULL DEFAULT 0"
+                )
 
     @staticmethod
     def _hash(
@@ -87,7 +101,13 @@ class AuditLedger:
     ) -> dict[str, Any]:
         stamp = (recorded_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
         recorded = stamp.isoformat()
-        serialized = canonical_json(payload)
+        plaintext = canonical_json(payload)
+        encrypted = self._fernet is not None
+        serialized = (
+            self._fernet.encrypt(plaintext.encode("utf-8")).decode("ascii")
+            if self._fernet
+            else plaintext
+        )
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
@@ -101,14 +121,15 @@ class AuditLedger:
                 cursor = self._db.execute(
                     """INSERT INTO audit_events
                        (recorded_at, event_type, subject_id, source, payload_json,
-                        previous_hash, event_hash)
-                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                        payload_encrypted, previous_hash, event_hash)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
                         recorded,
                         event_type,
                         subject_id,
                         source,
                         serialized,
+                        int(encrypted),
                         previous_hash,
                         event_hash,
                     ),
@@ -147,42 +168,75 @@ class AuditLedger:
             rows = self._db.execute("SELECT * FROM audit_events ORDER BY id ASC").fetchall()
         return [self._decode(row) for row in rows]
 
-    @staticmethod
-    def _decode(row: sqlite3.Row) -> dict[str, Any]:
+    def _decode(self, row: sqlite3.Row) -> dict[str, Any]:
+        stored_payload = row["payload_json"]
+        encrypted = bool(row["payload_encrypted"]) if "payload_encrypted" in row.keys() else False
+        if encrypted:
+            if self._fernet is None:
+                raise RuntimeError("encrypted audit payload requires AXERSA_DATA_ENCRYPTION_KEY")
+            try:
+                stored_payload = self._fernet.decrypt(stored_payload.encode("ascii")).decode("utf-8")
+            except (InvalidToken, UnicodeError) as exc:
+                raise RuntimeError("audit payload could not be decrypted; check the data encryption key") from exc
         return {
             "id": row["id"],
             "recorded_at": row["recorded_at"],
             "event_type": row["event_type"],
             "subject_id": row["subject_id"],
             "source": row["source"],
-            "payload": json.loads(row["payload_json"]),
+            "payload": json.loads(stored_payload),
             "previous_hash": row["previous_hash"],
             "event_hash": row["event_hash"],
         }
 
+    def has_unencrypted_events(self) -> bool:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT COUNT(*) AS count FROM audit_events WHERE payload_encrypted=0"
+            ).fetchone()
+        return bool(row["count"])
+
     def verify(self) -> dict[str, Any]:
-        events = self.all_events()
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM audit_events ORDER BY id ASC").fetchall()
         previous_hash = GENESIS_HASH
-        for event in events:
+        for row in rows:
             expected = self._hash(
                 previous_hash,
-                event["recorded_at"],
-                event["event_type"],
-                event["subject_id"],
-                event["source"],
-                canonical_json(event["payload"]),
+                row["recorded_at"],
+                row["event_type"],
+                row["subject_id"],
+                row["source"],
+                row["payload_json"],
             )
-            if event["previous_hash"] != previous_hash or event["event_hash"] != expected:
+            if row["previous_hash"] != previous_hash or row["event_hash"] != expected:
                 return {
                     "valid": False,
-                    "checked_events": len(events),
+                    "checked_events": len(rows),
                     "head_hash": previous_hash,
-                    "error": f"hash-chain mismatch at event {event['id']}",
+                    "error": f"hash-chain mismatch at event {row['id']}",
                 }
-            previous_hash = event["event_hash"]
+            if bool(row["payload_encrypted"]):
+                if self._fernet is None:
+                    return {
+                        "valid": False,
+                        "checked_events": len(rows),
+                        "head_hash": previous_hash,
+                        "error": "encrypted payload exists but AXERSA_DATA_ENCRYPTION_KEY is not configured",
+                    }
+                try:
+                    json.loads(self._fernet.decrypt(row["payload_json"].encode("ascii")))
+                except (InvalidToken, UnicodeError, json.JSONDecodeError):
+                    return {
+                        "valid": False,
+                        "checked_events": len(rows),
+                        "head_hash": previous_hash,
+                        "error": f"encrypted payload could not be decrypted at event {row['id']}",
+                    }
+            previous_hash = row["event_hash"]
         return {
             "valid": True,
-            "checked_events": len(events),
+            "checked_events": len(rows),
             "head_hash": previous_hash,
             "error": None,
         }
