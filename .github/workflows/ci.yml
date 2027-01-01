@@ -1,0 +1,54 @@
+name: Axersa CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install --upgrade pip && pip install -e '.[dev]'
+      - name: Run automated test suite
+        run: pytest -q
+
+  boot-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install runtime
+        run: python -m pip install -e .
+      - name: Start server and verify HTTP routes
+        run: |
+          TMP_DIR="$(mktemp -d)"
+          export AXERSA_LEDGER_PATH="$TMP_DIR/axersa.sqlite3"
+          export AXERSA_HOST=127.0.0.1
+          export AXERSA_PORT=8765
+          python -m axersa > /tmp/axersa-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail http://127.0.0.1:8765/api/health; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:8765/ | grep -q "The human signal"
+          curl --fail http://127.0.0.1:8765/api/ledger/verify | grep -q '"valid":true'
+          kill "$SERVER_PID"
+          wait "$SERVER_PID" || true
+          cat /tmp/axersa-server.log
