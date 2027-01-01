@@ -97,6 +97,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError(
             "Non-loopback binding requires AXERSA_ADMIN_PASSWORD_HASH and AXERSA_SESSION_SECRET"
         )
+    if not loopback and not config.cookie_secure:
+        raise RuntimeError(
+            "Non-loopback binding requires AXERSA_COOKIE_SECURE=true behind HTTPS"
+        )
     if not loopback and (
         ledger.has_unencrypted_events() or ambient_store.has_unencrypted_data()
     ):
@@ -221,7 +225,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not auth_manager.authenticate(payload.password, remote_key):
             raise HTTPException(status_code=401, detail="invalid credentials or login temporarily locked")
         session_token, csrf_token = auth_manager.issue_session()
-        secure_cookie = request.url.scheme == "https"
+        secure_cookie = config.cookie_secure or request.url.scheme == "https"
         response.set_cookie(
             "axersa_session",
             session_token,
@@ -406,6 +410,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.websocket("/ws/live")
     async def websocket_live(websocket: WebSocket) -> None:
+        origin = websocket.headers.get("origin")
+        host = websocket.headers.get("host", "")
+        if origin:
+            try:
+                if urlsplit(origin).netloc.lower() != host.lower():
+                    await websocket.close(code=4403)
+                    return
+            except ValueError:
+                await websocket.close(code=4403)
+                return
         if auth_enabled:
             session = auth_manager.verify_session(websocket.cookies.get("axersa_session")) if auth_manager else None
             if not session:
