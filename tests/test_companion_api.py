@@ -93,7 +93,7 @@ def test_companion_uses_only_the_loopback_model_and_reduced_snapshot(tmp_path, m
         ingest = client.post("/api/ingest/cgm/custom", json={
             "event_id": "companion-local-glucose-001",
             "subject_id": "companion-local-subject",
-            "timestamp": "2027-01-01T12:00:00+00:00",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "glucose_mg_dl": 118,
         })
         assert ingest.status_code == 200
