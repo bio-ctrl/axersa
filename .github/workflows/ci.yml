@@ -2,7 +2,7 @@ name: Axersa CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/ambient-context-score"]
   pull_request:
     branches: [main]
 
