@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Bot, Check, ChevronRight,
-  CircleHelp, Clock3, Database, FileText, HeartPulse, LayoutDashboard, Link2,
-  LockKeyhole, MessageSquare, Moon, RefreshCw, ShieldCheck, Sparkles, Waves,
+  Activity, Check, ChevronRight, CircleHelp, Database, FileText, HeartPulse,
+  LayoutDashboard, Link2, Moon, RefreshCw, ShieldCheck, Sparkles, Waves,
   Wifi, WifiOff, X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -92,7 +91,7 @@ function cx(...values: (string | undefined | false)[]) {
   return values.filter(Boolean).join(" ");
 }
 
-function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
+function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div className="min-w-0">
@@ -189,7 +188,6 @@ export function App() {
   const [mode, setMode] = useState("LIVE INGEST");
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [demoRunning, setDemoRunning] = useState(false);
-  const [authEnabled, setAuthEnabled] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -227,7 +225,6 @@ export function App() {
       try {
         const auth = await api<{ auth_enabled: boolean }>("/api/auth/status");
         if (cancelled) return;
-        setAuthEnabled(auth.auth_enabled);
         if (auth.auth_enabled) {
           const response = await fetch("/api/auth/me", { credentials: "same-origin" });
           if (!response.ok) {
@@ -288,25 +285,28 @@ export function App() {
 
   useEffect(() => {
     let socket: WebSocket | null = null;
-    let retry = 0;
+    let retryTimer = 0;
+    let attempts = 0;
     let closed = false;
     const connect = () => {
       if (closed) return;
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       socket = new WebSocket(`${protocol}//${window.location.host}/ws/live`);
-      socket.onopen = () => { setConnection("CONNECTED"); retry = 0; };
+      socket.onopen = () => { setConnection("CONNECTED"); attempts = 0; };
       socket.onmessage = () => { void refreshAll().catch(() => setConnection("RECONNECTING")); };
       socket.onclose = () => {
         if (closed) return;
         setConnection("RECONNECTING");
-        retry = window.setTimeout(connect, Math.min(8000, 1200 + retry * 1.5)) as unknown as number;
+        const delay = Math.min(8000, 1200 * (2 ** attempts));
+        attempts += 1;
+        retryTimer = window.setTimeout(connect, delay);
       };
       socket.onerror = () => socket?.close();
     };
     connect();
     return () => {
       closed = true;
-      window.clearTimeout(retry);
+      window.clearTimeout(retryTimer);
       socket?.close();
     };
   }, [refreshAll]);
@@ -347,7 +347,7 @@ export function App() {
       setLoginError(error instanceof Error ? error.message : "Sign-in failed.");
     } finally { setBusy(""); }
   }
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = chatInput.trim();
     if (!message || !selected || chatBusy) return;
@@ -445,17 +445,19 @@ export function App() {
           </div>
           <div className="px-3 pt-6">
             <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Workspace</p>
-            <TabsList className="flex h-auto w-full flex-col items-stretch gap-1 rounded-none bg-transparent p-0">
+            <nav className="flex flex-col gap-1">
               {navItems.map(({ value, label, icon: Icon }) => (
-                <TabsTrigger
+                <Button
                   key={value}
-                  value={value}
-                  className="h-10 justify-start rounded-md px-3 text-muted-foreground data-[state=active]:bg-accent data-[state=active]:font-semibold data-[state=active]:text-accent-foreground data-[state=active]:shadow-none"
+                  type="button"
+                  variant={section === value ? "secondary" : "ghost"}
+                  className={cx("h-10 justify-start px-3 font-medium", section === value && "bg-accent text-accent-foreground")}
+                  onClick={() => setSection(value)}
                 >
                   <Icon className="size-4" /> {label}
-                </TabsTrigger>
+                </Button>
               ))}
-            </TabsList>
+            </nav>
           </div>
           <div className="mt-auto p-4">
             <Separator className="mb-4" />
