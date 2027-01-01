@@ -287,7 +287,8 @@ function renderWhy(explanation) {
       fmt(trajectory.residual_sd_mg_dl, 1) + " mg/dL. " + trajectory.note
     : trajectory.note || "No extrapolation available.";
 }
-\nfunction renderScore(score) {
+
+function renderScore(score) {
   $("daily-score").textContent = fmt(score.overall_score);
   const status = $("score-status");
   status.className = "score-status " + (score.status_color || "neutral");
