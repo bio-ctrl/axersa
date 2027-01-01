@@ -69,13 +69,17 @@ button, input, textarea { font: inherit; }
   color: hsl(var(--primary));
   font-style: italic;
 }
-.hero-rotator > span {
+.hero-rotator-track {
+  display: block;
+  animation: axersa-hero-cycle 16s cubic-bezier(.76,0,.24,1) infinite;
+  will-change: transform;
+}
+.hero-rotator-track > span {
   display: block;
   height: 1.05em;
   line-height: 1.05;
   white-space: nowrap;
 }
-.hero-rotator > span:first-child { animation: axersa-hero-cycle 16s cubic-bezier(.76,0,.24,1) infinite; }
 @keyframes axersa-hero-cycle {
   0%,18% { transform: translateY(0); }
   22%,40% { transform: translateY(-1.05em); }
@@ -116,8 +120,8 @@ button, input, textarea { font: inherit; }
 }
 @keyframes axersa-ribbon-slide { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
-  .hero-rotator > span:first-child { animation: none; }
-  .hero-rotator > span:not(:first-child) { display: none; }
+  .hero-rotator-track { animation: none; transform: none; will-change: auto; }
+  .hero-rotator-track > span:not(:first-child) { display: none; }
   .signal-ribbon-track { width: 100%; animation: none; }
   .signal-ribbon-set:not(:first-child) { display: none; }
   .signal-ribbon-set { width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; gap: 9px 16px; }
