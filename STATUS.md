@@ -3,7 +3,7 @@
 **Last updated:** 2027-01-01  
 **Repository:** [bio-ctrl/axersa](https://github.com/bio-ctrl/axersa)  
 **Default branch:** `main`  
-**Current verified HEAD:** `534f4b66ddf798232128b8c8d43ae16878dd3930`
+**Current verified application code commit:** `534f4b66ddf798232128b8c8d43ae16878dd3930`
 
 ---
 
@@ -12,6 +12,49 @@
 Axersa is a local-first, hardware-agnostic biometric telemetry and signal-observation platform. The current software foundation accepts normalized glucose and wearable measurements, stores source-attributed events in a hash-chained SQLite ledger, computes transparent descriptive trends, and streams updates to a custom command dashboard.
 
 The platform is an engineering prototype and demo foundation. It is **not** a medical device, diagnostic service, treatment tool, validated cognitive/readiness predictor, or fitness-for-duty system.
+
+## Founder goals, philosophy, and product vision
+
+### Long-term ambition
+
+The founder's ambition is to build a globally significant technology company and create products that have a lasting positive impact. The goal is not to stop at a small feature or a polished demo: build durable technology, earn trust, solve problems that matter, and scale through real customer value. Areas of long-term interest include AI, advanced computing, semiconductors, biotechnology, and other technologies that can shape the future.
+
+Axersa is one potential expression of that ambition: build useful, trustworthy infrastructure around complex real-world signals rather than merely another dashboard.
+
+### Founder philosophy
+
+The founder's stated principles are:
+
+> "Big dreams push past what other people view as possible, often because 'unrealistic' just means a goal hasn't been done yet by the people around you. You have to dream unrealistic because life is not realistic."
+
+> "Get what I want and when I want it."
+
+The operating interpretation for Axersa is to think ambitiously, move decisively, and shorten the distance between an idea and a tested result. Speed must come from focus, ownership, and tight feedback loops—not from skipping evidence, security, privacy, or safety. Ambition sets the direction; verified execution determines what can be claimed.
+
+### Axersa product thesis
+
+The long-term idea is to evolve Axersa from its current local telemetry prototype into a hardware-agnostic signal infrastructure platform. The product thesis is to make fragmented signals easier to connect, understand, govern, and use responsibly.
+
+Potential product directions to validate:
+
+1. **Universal signal layer:** permissioned connectors for CGMs, wearables, and other approved sensor sources; normalized, time-aligned events with source provenance and clear data-quality indicators.
+2. **Personal signal timeline:** one coherent view of observations over time, with transparent trend calculations, gaps, context, and uncertainty—not opaque claims about what a person can think, feel, or do.
+3. **Explainable event intelligence:** configurable, descriptive rules that detect changes or missing data and produce traceable informational events. Every event should show which source observations and rule produced it.
+4. **Developer platform:** documented APIs, webhooks, SDKs, and integration tools so other products can build on Axersa rather than recreate ingestion and normalization.
+5. **Institutional platform:** a future multi-tenant offering for organizations that have a legitimate, consent-based need to manage sensor data. This requires strong identity and access controls, tenant isolation, purpose limitation, privacy protections, and independent security review before deployment.
+6. **Trust and user control:** clear consent, source permissions, data export and retention controls, careful handling of sensitive data, and auditable access. Privacy and user agency should be product foundations, not late additions.
+7. **Sustainable business model:** investigate subscription and platform/API licensing, with enterprise contracts only after the product demonstrates reliability, a clear buyer, and measurable customer value.
+
+These are strategic hypotheses and design directions—not shipped features, customer commitments, validated demand, or revenue forecasts.
+
+### Product guardrails
+
+- Keep the platform hardware-agnostic while being precise about which connectors actually exist and have been tested.
+- Prefer transparent calculations, provenance, data-quality warnings, and visible uncertainty over unsupported AI-generated conclusions.
+- Treat health-related measurements as sensitive personal data. Axersa's current and planned outputs remain informational unless a separate, properly validated and reviewed intended use is established.
+- Do not use Axersa outputs for diagnosis, medication or insulin dosing, treatment, emergency triage, cognitive-performance claims, employee ranking, or fitness-for-duty decisions.
+- Do not turn a pseudonymous fleet view into individual surveillance. Any future organizational use must be consent-based, purpose-limited, access-controlled, and designed to prevent coercive or discriminatory decisions.
+- Never represent synthetic demo streams, a roadmap item, or a successful software test as proof of real-world efficacy or production readiness.
 
 ## Current implementation
 
@@ -102,6 +145,7 @@ The exact request schemas are enforced by Pydantic models in `axersa/models.py`.
 | `cfbc48ff21a7d1e42bf25b1d5671773640bdf1fa` | Repository README and operating boundaries |
 | `a18124ba69080e08ce433a0690de7d070c1ec716` | Initial Axersa backend, signal engine, ledger, dashboard, tests, and CI |
 | `534f4b66ddf798232128b8c8d43ae16878dd3930` | Fix malformed CGM payload validation handling; CI passed |
+| `2d60be51b2a8df22324033dd7b58dd4e9da6671b` | Add initial project status and verification record |
 
 ---
 
