@@ -91,7 +91,7 @@ function cx(...values: (string | undefined | false)[]) {
   return values.filter(Boolean).join(" ");
 }
 
-function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
+function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; title: ReactNode; description: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div className="min-w-0">
@@ -498,7 +498,13 @@ export function App() {
               <TabsContent value="overview">
                 <PageTitle
                   eyebrow="DIABETES SIGNAL INTELLIGENCE"
-                  title="Your data, in context."
+                  title={<>
+                    Your diabetes data,
+                    <br />
+                    <span className="hero-rotator" aria-label="in context.">
+                      <span>in context.</span><span>connected.</span><span>in sync.</span><span>in focus.</span><span>in context.</span>
+                    </span>
+                  </>}
                   description="A clear view across the devices and daily context you choose to connect. Axersa organizes observations and shows where each signal came from."
                   action={
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -506,6 +512,12 @@ export function App() {
                     </div>
                   }
                 />
+                <div className="signal-ribbon" aria-label="Glucose, sleep, activity, context, connections, and provenance">
+                  <div className="signal-ribbon-track" aria-hidden="true">
+                    <div className="signal-ribbon-set"><span>GLUCOSE</span><i>·</i><span>SLEEP</span><i>·</i><span>ACTIVITY</span><i>·</i><span>CONTEXT</span><i>·</i><span>CONNECTIONS</span><i>·</i><span>PROVENANCE</span></div>
+                    <div className="signal-ribbon-set"><span>GLUCOSE</span><i>·</i><span>SLEEP</span><i>·</i><span>ACTIVITY</span><i>·</i><span>CONTEXT</span><i>·</i><span>CONNECTIONS</span><i>·</i><span>PROVENANCE</span></div>
+                  </div>
+                </div>
                 {notice && <Alert variant="info" className="mb-5">{notice}</Alert>}
                 {!current && (
                   <Alert variant="info" className="mb-5 flex items-start gap-2">
