@@ -242,12 +242,19 @@ class AmbientStore:
                    ORDER BY timestamp""",
                 (subject_id, start.isoformat(), end.isoformat()),
             ).fetchall()
-            legacy_events = connection.execute(
-                """SELECT event_type, source, payload_json FROM audit_events
-                   WHERE subject_id=? AND event_type IN ('telemetry.cgm', 'telemetry.wearable')
-                   ORDER BY id ASC""",
-                (subject_id,),
-            ).fetchall()
+            has_legacy_ledger = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='audit_events'"
+            ).fetchone()
+            legacy_events = (
+                connection.execute(
+                    """SELECT event_type, source, payload_json FROM audit_events
+                       WHERE subject_id=? AND event_type IN ('telemetry.cgm', 'telemetry.wearable')
+                       ORDER BY id ASC""",
+                    (subject_id,),
+                ).fetchall()
+                if has_legacy_ledger
+                else []
+            )
 
         glucose_rows = [dict(row) for row in glucose]
         seen_glucose_ids = {row["event_id"] for row in glucose_rows}
