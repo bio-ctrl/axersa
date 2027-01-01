@@ -20,6 +20,8 @@ class Settings:
     ledger_path: Path = Path.home() / ".axersa" / "ledger.sqlite3"
     demo_enabled: bool = False
     webhook_secret: str | None = None
+    ambient_llm_api_key: str | None = None
+    ambient_llm_model: str = "gpt-6.3-astra"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -33,4 +35,6 @@ class Settings:
             ),
             demo_enabled=_truthy(os.getenv("AXERSA_DEMO_ENABLED"), default=False),
             webhook_secret=os.getenv("AXERSA_WEBHOOK_SECRET") or None,
+            ambient_llm_api_key=os.getenv("AXERSA_OPENAI_API_KEY") or None,
+            ambient_llm_model=os.getenv("AXERSA_AMBIENT_MODEL", "gpt-6.3-astra"),
         )
