@@ -59,6 +59,18 @@ The dashboard provides a user-started speech-transcription path when the browser
 
 Axersa does not post or persist raw audio through this feature. Browser speech recognition may use a browser/vendor transcription service outside the Axersa server; Axersa cannot guarantee on-device processing. HTTPS or localhost and browser permission are required. If voice capture is unavailable, type or paste a transcript.
 
+
+
+### First provider and rollout sequence: Oura first, web first
+
+Axersa's first operational provider target is the Oura Cloud API v2. The current server connector requests only the `daily` scope and reads daily sleep/sleep-HRV summaries. The web dashboard and FastAPI backend are the first product surface; Codespaces is the development/demo environment, while any real provider test belongs in a secured private staging environment. Native iOS follows after the web integration is verified.
+
+Oura requires a registered API application and explicit user authorization. Applications have a 10-user limit before Oura approval is required for wider use. Use OAuth authorization-code flow with PKCE; personal access tokens were deprecated in December 2025. The exact HTTPS callback URL must match the redirect URI registered for the app. Oura documents that sleep data may not be available until the user opens the Oura app and syncs the ring. It recommends an initial historical import followed by webhooks; Axersa currently has bounded historical sync, but **webhook subscriptions/notifications are a future implementation step**.
+
+For the Oura pilot, keep `AXERSA_OURA_CLIENT_ID`, `AXERSA_OURA_CLIENT_SECRET`, `AXERSA_OURA_REDIRECT_URI`, and `AXERSA_TOKEN_ENCRYPTION_KEY` in server-side Codespaces Secrets or a deployment secret manager. Project developer registration and acceptance of vendor terms/agreements must be handled by an authorized adult. Never share credentials or personal health records in chat or commit them to the repository. Do not use real participant data until privacy/security controls and participant authorization are in place.
+
+Official references: [Oura API v2](https://cloud.ouraring.com/v2/docs) · [OAuth authentication](https://cloud.ouraring.com/docs/authentication).
+
 ## Provider setup
 
 Credentials and OAuth tokens remain on the server. Never place a provider client secret in browser JavaScript, an iOS bundle, source control, an issue, or a screenshot.
