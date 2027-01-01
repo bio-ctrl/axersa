@@ -1,0 +1,113 @@
+"""Additive FastAPI routes for daily context and user-initiated ambient notes."""
+from __future__ import annotations
+
+import asyncio
+from datetime import date, datetime, timezone
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query
+
+from axersa.ambient_ai import parse_ambient_event
+from axersa.ambient_models import (
+    AmbientEventInput,
+    BiometricSummary,
+    GlucoseReading,
+)
+from axersa.ambient_store import AmbientStore, DuplicateAmbientRecordError
+from axersa.ledger import AuditLedger
+from axersa.scoring_engine import compute_daily_metabolic_score
+
+
+def create_ambient_router(
+    store: AmbientStore,
+    ledger: AuditLedger,
+    *,
+    llm_api_key: str | None = None,
+    llm_model: str = "gpt-6.3-astra",
+) -> APIRouter:
+    router = APIRouter()
+
+    @router.post("/api/metabolic/glucose")
+    async def record_glucose(reading: GlucoseReading) -> dict[str, Any]:
+        try:
+            saved = store.record_glucose(reading)
+        except DuplicateAmbientRecordError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        ledger.append(
+            "metabolic.glucose.recorded",
+            saved,
+            subject_id=reading.subject_id,
+            source=reading.source,
+        )
+        return {"accepted": True, "reading": saved}
+
+    @router.post("/api/metabolic/biometrics")
+    async def record_biometrics(summary: BiometricSummary) -> dict[str, Any]:
+        saved = store.record_biometrics(summary)
+        ledger.append(
+            "metabolic.biometric_summary.recorded",
+            saved,
+            subject_id=summary.subject_id,
+            source=summary.source,
+        )
+        return {"accepted": True, "summary": saved}
+
+    @router.post("/api/ambient/events")
+    async def create_ambient_event(event: AmbientEventInput) -> dict[str, Any]:
+        analysis = await asyncio.to_thread(
+            parse_ambient_event,
+            event.raw_text,
+            api_key=llm_api_key,
+            model=llm_model,
+            allow_external_processing=event.allow_external_processing,
+        )
+        try:
+            saved = store.record_ambient_event(event, analysis)
+        except DuplicateAmbientRecordError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        # The immutable audit record intentionally excludes raw_text and summary.
+        ledger.append(
+            "ambient.event.logged",
+            {
+                "event_id": event.event_id,
+                "category": analysis.category,
+                "parser": analysis.parser,
+                "external_processing": event.allow_external_processing,
+                "confidence": analysis.confidence,
+                "needs_review": analysis.needs_review,
+            },
+            subject_id=event.subject_id,
+            source="axersa.ambient_ai",
+        )
+        return {"accepted": True, "event": saved}
+
+    @router.get("/api/ambient/events")
+    async def list_ambient_events(
+        subject_id: str = Query(min_length=2, max_length=80),
+        limit: int = Query(default=20, ge=1, le=100),
+    ) -> dict[str, Any]:
+        events = store.list_ambient_events(subject_id, limit)
+        return {"subject_id": subject_id, "events": events, "count": len(events)}
+
+    @router.get("/api/metabolic/score")
+    async def daily_score(
+        subject_id: str = Query(min_length=2, max_length=80),
+        score_date: date | None = None,
+    ) -> dict[str, Any]:
+        selected_date = score_date or datetime.now(timezone.utc).date()
+        glucose, biometrics, ambient = store.get_day_inputs(subject_id, selected_date)
+        score = compute_daily_metabolic_score(
+            subject_id, selected_date, glucose, biometrics, ambient
+        )
+        return store.save_daily_score(score)
+
+    @router.get("/api/ambient/config")
+    async def ambient_config() -> dict[str, Any]:
+        return {
+            "parser_mode": "openai_opt_in_available" if llm_api_key else "local_rules_only",
+            "external_processing_requires_per_event_opt_in": True,
+            "microphone_capture": "not_enabled; endpoint accepts user-entered text or an approved transcript",
+            "safety": "Context extraction only; no diagnosis or treatment recommendations.",
+        }
+
+    return router
