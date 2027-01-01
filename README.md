@@ -60,6 +60,33 @@ The dashboard provides a user-started speech-transcription path when the browser
 Axersa does not post or persist raw audio through this feature. Browser speech recognition may use a browser/vendor transcription service outside the Axersa server; Axersa cannot guarantee on-device processing. HTTPS or localhost and browser permission are required. If voice capture is unavailable, type or paste a transcript.
 
 
+## Axi companion and local model runtime
+
+Axersa's product direction is a diabetes intelligence layer for people with Type 1 and Type 2 diabetes. The dashboard is designed around glucose history, connected context, voice journaling, device connections, and **Axi**, an original Axersa companion character.
+
+Axi has two explicit modes:
+
+- **Offline preview:** deterministic, in-browser summaries of the currently selected Axersa signal record. This is a working UI preview, not a language model and not a clinical interpretation.
+- **Local model:** an OpenAI-compatible model server reachable from the Axersa backend over loopback only. The server-side adapter reads `AXERSA_LOCAL_MODEL_BASE_URL` (default `http://127.0.0.1:8000/v1`) and optionally `AXERSA_LOCAL_MODEL_ID`. Non-loopback endpoints are rejected. There is no hosted-model fallback, no chat-history persistence, and no chat content is written to the audit ledger.
+
+### Muse Glimmer 1.5 on supported hardware
+
+Muse Glimmer 1.5 can be served locally through Meta's Muse Inference. On a supported host, install the runtime, pull the model, and start its local server:
+
+```bash
+uv pip install muse-inference
+muse-inference pull glimmer_1_5
+muse-inference serve
+```
+
+Muse Inference serves an OpenAI-compatible API at `http://127.0.0.1:8000`. Axersa detects the loaded model through `/v1/models` and sends the selected subject's reduced, descriptive signal snapshot to `/v1/chat/completions`. Keep the Muse server and Axersa backend on the same host so the loopback-only boundary remains intact.
+
+**Hardware gate:** Meta documents Muse Inference support for Apple Silicon with macOS 26.2 or later, Linux with an NVIDIA GPU and CUDA 13.2-compatible driver, or supported AMD GPUs with ROCm 10.0. A 30B model is not appropriate to blindly download into an ordinary Codespace. Run the dashboard in Codespaces in offline-preview mode unless that environment itself meets the runtime requirements. See [Muse Inference setup](https://github.com/meta-models/muse-inference) and [Meta's local inference guide](https://dev.meta.ai/docs/muse-glimmer/muse-inference).
+
+### Companion safety boundary
+
+Axi is currently an informational prototype. It can organize source measurements and describe recorded fields; it must not diagnose, interpret a glucose value as safe/unsafe, provide treatment/food/exercise guidance, or recommend medication or insulin changes. The server blocks common treatment and dosing requests before model invocation, and the system prompt reinforces the same boundary. These safeguards are not a clinical safety certification. Never use preview output, model output, or synthetic demo data to make care decisions.
+
 
 ### First provider and rollout sequence: Oura first, web first
 
