@@ -91,3 +91,25 @@ def test_daily_score_also_reads_existing_telemetry_ingestion(tmp_path):
         assert score["components"]["glucose_coverage"] > 0
         assert score["components"]["biometric_coverage"] > 0
 
+
+
+def test_explanation_route_reports_rule_basis_and_trajectory_scope(tmp_path):
+    with make_client(tmp_path) as client:
+        stamp = datetime.now(timezone.utc).isoformat()
+        for index, value in enumerate((100, 110, 120)):
+            response = client.post("/api/ingest/cgm/custom", json={
+                "event_id": f"explain-cgm-{index:03d}",
+                "subject_id": "explain-subject",
+                "timestamp": stamp.replace("Z", "+00:00") if stamp.endswith("Z") else stamp,
+                "glucose_mg_dl": value,
+            })
+            assert response.status_code == 200
+        explanation = client.get(
+            "/api/metabolic/explanation", params={"subject_id": "explain-subject"}
+        )
+        assert explanation.status_code == 200
+        body = explanation.json()
+        assert body["available"] is True
+        assert body["observed_state"] == "GLUCOSE_RISING"
+        assert "1.5 or greater" in body["drivers"][0]
+        assert "not a medical assessment" in body["scope"]
