@@ -1,5 +1,31 @@
 const $ = (id) => document.getElementById(id);
-const state = { subjects: [], selected: null, socket: null, demoEnabled: false };
+
+function readCookie(name) {
+  const prefix = name + "=";
+  const row = document.cookie.split("; ").find(value => value.startsWith(prefix));
+  return row ? decodeURIComponent(row.slice(prefix.length)) : null;
+}
+async function apiFetch(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+  const method = String(options.method || "GET").toUpperCase();
+  if (state.authEnabled && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const csrf = readCookie("axersa_csrf");
+    if (csrf) headers.set("X-CSRF-Token", csrf);
+  }
+  const response = await fetch(url, {
+    ...options,
+    headers,
+    credentials: "same-origin"
+  });
+  if (response.status === 401 && state.authEnabled && !url.includes("/api/auth/")) {
+    window.location.reload();
+  }
+  return response;
+}
+const state = {
+  subjects: [], selected: null, socket: null, demoEnabled: false,
+  authEnabled: false, recognition: null, voiceActive: false
+};
 
 function fmt(value, digits = 0) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
@@ -61,6 +87,7 @@ function renderFleet(fleet) {
     setMetrics(selected);
     renderFleet(fleet);
     refreshTimeline();
+    refreshProviders();
     refreshAmbient();
   }));
 }
@@ -121,11 +148,131 @@ function renderChart(timeline) {
 async function refreshTimeline() {
   if (!state.selected) return;
   try {
-    const result = await fetch("/api/timeline?subject_id=" + encodeURIComponent(state.selected));
+    const result = await apiFetch("/api/timeline?subject_id=" + encodeURIComponent(state.selected));
     renderChart(await result.json());
   } catch (err) { console.error("timeline refresh failed", err); }
 }
 
+
+
+function selectedProviderSubject() {
+  const typed = $("provider-subject").value.trim();
+  return state.selected || typed;
+}
+function renderProviderConnections(payload) {
+  const root = $("provider-grid");
+  root.replaceChildren();
+  const providers = payload.providers || [];
+  const connectedCount = providers.filter(item => item.connected).length;
+  $("provider-connection-count").textContent = connectedCount + " CONNECTED";
+  providers.forEach((provider) => {
+    const card = document.createElement("article");
+    card.className = "provider-card";
+    const head = document.createElement("div");
+    head.className = "provider-card-head";
+    const name = document.createElement("strong");
+    name.textContent = provider.name;
+    const status = document.createElement("span");
+    status.className = "provider-status " + (provider.connected ? "connected" : (provider.configured ? "ready" : "locked"));
+    status.textContent = provider.connected ? "CONNECTED" : (provider.configured ? "READY TO CONNECT" : "NOT CONFIGURED");
+    head.append(name, status);
+    const description = document.createElement("p");
+    description.textContent = provider.access_note || "";
+    const actions = document.createElement("div");
+    actions.className = "provider-actions";
+    if (provider.type === "official_oauth") {
+      if (provider.connected) {
+        const sync = document.createElement("button");
+        sync.className = "button";
+        sync.type = "button";
+        sync.textContent = "Sync recent data";
+        sync.addEventListener("click", () => syncProvider(provider.id));
+        const disconnect = document.createElement("button");
+        disconnect.className = "button";
+        disconnect.type = "button";
+        disconnect.textContent = "Disconnect";
+        disconnect.addEventListener("click", () => disconnectProvider(provider.id));
+        actions.append(sync, disconnect);
+      } else {
+        const connect = document.createElement("button");
+        connect.className = "button";
+        connect.type = "button";
+        connect.textContent = "Connect account";
+        connect.disabled = !provider.configured;
+        connect.addEventListener("click", () => connectProvider(provider.id));
+        actions.append(connect);
+      }
+    } else {
+      const note = document.createElement("span");
+      note.className = "provider-access-note";
+      note.textContent = provider.type === "native_ios_bridge"
+        ? "Native iOS bridge required"
+        : (provider.configured ? "Partner relay configured" : "Vendor access required");
+      actions.append(note);
+    }
+    card.append(head, description, actions);
+    root.append(card);
+  });
+}
+async function refreshProviders() {
+  const subject = selectedProviderSubject();
+  if (state.selected && $("provider-subject").value !== state.selected) {
+    $("provider-subject").value = state.selected;
+  }
+  const url = "/api/providers/config" + (subject ? "?subject_id=" + encodeURIComponent(subject) : "");
+  try {
+    const response = await apiFetch(url);
+    if (!response.ok) throw new Error("Provider configuration unavailable");
+    renderProviderConnections(await response.json());
+  } catch (err) {
+    console.error("provider refresh failed", err);
+    $("provider-grid").textContent = "Provider settings could not be loaded.";
+  }
+}
+function connectProvider(provider) {
+  const subject = selectedProviderSubject();
+  if (!subject) {
+    alert("Select a subject or enter a subject ID before connecting a provider.");
+    return;
+  }
+  window.location.assign(
+    "/api/providers/" + encodeURIComponent(provider) + "/connect?subject_id=" +
+    encodeURIComponent(subject)
+  );
+}
+async function syncProvider(provider) {
+  const subject = selectedProviderSubject();
+  if (!subject) return;
+  const end = new Date();
+  const start = new Date(end.getTime() - 6 * 24 * 60 * 60 * 1000);
+  const datePart = value => value.toISOString().slice(0, 10);
+  const query = "?subject_id=" + encodeURIComponent(subject) +
+    "&start_date=" + datePart(start) + "&end_date=" + datePart(end);
+  try {
+    const response = await apiFetch("/api/providers/" + encodeURIComponent(provider) + "/sync" + query, {method:"POST"});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Provider sync failed");
+    alert("Provider sync completed. " + JSON.stringify(result));
+    await refresh();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+async function disconnectProvider(provider) {
+  const subject = selectedProviderSubject();
+  if (!subject || !window.confirm("Remove Axersa's stored " + provider + " connection tokens for this subject?")) return;
+  try {
+    const response = await apiFetch(
+      "/api/providers/" + encodeURIComponent(provider) + "?subject_id=" + encodeURIComponent(subject),
+      {method:"DELETE"}
+    );
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Disconnect failed");
+    await refreshProviders();
+  } catch (err) {
+    alert(err.message);
+  }
+}
 
 function renderWhy(explanation) {
   const drivers = explanation.drivers || [];
@@ -198,15 +345,15 @@ async function refreshAmbient() {
   try {
     const query = "?subject_id=" + encodeURIComponent(state.selected);
     const results = await Promise.all([
-      fetch("/api/metabolic/score" + query).then(r => {
+      apiFetch("/api/metabolic/score" + query).then(r => {
         if (!r.ok) throw new Error("Score request failed");
         return r.json();
       }),
-      fetch("/api/ambient/events" + query + "&limit=6").then(r => {
+      apiFetch("/api/ambient/events" + query + "&limit=6").then(r => {
         if (!r.ok) throw new Error("Ambient event request failed");
         return r.json();
       }),
-      fetch("/api/metabolic/explanation" + query).then(r => {
+      apiFetch("/api/metabolic/explanation" + query).then(r => {
         if (!r.ok) throw new Error("Signal explanation request failed");
         return r.json();
       })
@@ -219,6 +366,87 @@ async function refreshAmbient() {
     $("score-status").textContent = "CONTEXT SERVICE UNAVAILABLE";
   }
 }
+
+function stopVoiceCapture() {
+  state.voiceActive = false;
+  if (state.recognition) {
+    try { state.recognition.stop(); } catch (_) {}
+  }
+  $("voice-start").disabled = false;
+  $("voice-stop").disabled = true;
+}
+function setupVoiceCapture() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    $("voice-start").disabled = true;
+    $("voice-status").textContent = "This browser does not expose speech recognition. Type or paste a transcript instead.";
+    return;
+  }
+  $("voice-start").addEventListener("click", () => {
+    if (!$("voice-consent").checked) {
+      alert("Confirm microphone permission for this one transcription session first.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      $("voice-status").textContent = "Voice capture requires HTTPS or localhost.";
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognition();
+      state.recognition = recognition;
+      state.voiceActive = true;
+      const existing = $("ambient-note").value.trim();
+      let finalized = "";
+      recognition.lang = navigator.language || "en-US";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      $("voice-start").disabled = true;
+      $("voice-stop").disabled = false;
+      $("voice-status").textContent = "Microphone active. Speak now; press Stop when finished.";
+      recognition.onresult = (event) => {
+        let interim = "";
+        for (let index = event.resultIndex; index < event.results.length; index++) {
+          const transcript = event.results[index][0].transcript.trim();
+          if (event.results[index].isFinal) {
+            finalized += (finalized ? " " : "") + transcript;
+          } else {
+            interim += (interim ? " " : "") + transcript;
+          }
+        }
+        const combined = [existing, finalized, interim].filter(Boolean).join(" ");
+        $("ambient-note").value = combined.slice(0, 2000);
+      };
+      recognition.onerror = (event) => {
+        state.voiceActive = false;
+        $("voice-status").textContent = event.error === "not-allowed"
+          ? "Microphone permission was denied. You can type a note instead."
+          : "Speech recognition stopped: " + event.error;
+        $("voice-start").disabled = false;
+        $("voice-stop").disabled = true;
+      };
+      recognition.onend = () => {
+        state.voiceActive = false;
+        $("voice-start").disabled = false;
+        $("voice-stop").disabled = true;
+        $("voice-status").textContent = finalized
+          ? "Transcript ready. Review and edit it before saving."
+          : "Voice capture ended. No final transcript was returned.";
+      };
+      recognition.start();
+    } catch (err) {
+      state.voiceActive = false;
+      $("voice-start").disabled = false;
+      $("voice-stop").disabled = true;
+      $("voice-status").textContent = "Could not start the microphone: " + err.message;
+    }
+  });
+  $("voice-stop").addEventListener("click", () => {
+    $("voice-status").textContent = "Stopping microphone and finalizing transcript…";
+    stopVoiceCapture();
+  });
+}
+
 async function submitAmbient(event) {
   event.preventDefault();
   if (!state.selected) {
@@ -230,7 +458,7 @@ async function submitAmbient(event) {
   const button = $("ambient-submit");
   button.disabled = true;
   try {
-    const response = await fetch("/api/ambient/events", {
+    const response = await apiFetch("/api/ambient/events", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
@@ -260,10 +488,10 @@ async function submitAmbient(event) {
 async function refresh() {
   try {
     const results = await Promise.all([
-      fetch("/api/state").then(r => r.json()),
-      fetch("/api/fleet").then(r => r.json()),
-      fetch("/api/ledger?limit=60").then(r => r.json()),
-      fetch("/api/ledger/verify").then(r => r.json())
+      apiFetch("/api/state").then(r => r.json()),
+      apiFetch("/api/fleet").then(r => r.json()),
+      apiFetch("/api/ledger?limit=60").then(r => r.json()),
+      apiFetch("/api/ledger/verify").then(r => r.json())
     ]);
     const snapshot = results[0], fleet = results[1], ledger = results[2], verification = results[3];
     state.subjects = snapshot.subjects || [];
@@ -274,6 +502,7 @@ async function refresh() {
     if (selected) setMetrics(selected); else setRing(null);
     renderFleet(fleet);
     renderActions(ledger.events);
+    await refreshProviders();
     renderLedger(ledger, verification);
     await refreshTimeline();
     await refreshAmbient();
@@ -298,7 +527,7 @@ async function toggleDemo() {
   button.disabled = true;
   try {
     const running = button.dataset.running === "true";
-    const response = await fetch(running ? "/api/demo/stop" : "/api/demo/start", {method:"POST"});
+    const response = await apiFetch(running ? "/api/demo/stop" : "/api/demo/start", {method:"POST"});
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Demo control failed");
     button.dataset.running = String(!running);
@@ -327,15 +556,78 @@ function connectSocket() {
   };
   socket.onerror = () => socket.close();
 }
-async function init() {
-  const config = await fetch("/api/config").then(r => r.json());
+async function launchDashboard() {
+  const config = await apiFetch("/api/config").then(r => {
+    if (!r.ok) throw new Error("Axersa configuration could not be loaded.");
+    return r.json();
+  });
   state.demoEnabled = Boolean(config.demo_enabled);
   $("demo-button").hidden = !state.demoEnabled;
   $("mode-label").textContent = config.mode || "LIVE INGEST";
   $("demo-button").addEventListener("click", toggleDemo);
   $("ambient-form").addEventListener("submit", submitAmbient);
+  $("provider-refresh").addEventListener("click", refreshProviders);
+  $("provider-subject").addEventListener("change", refreshProviders);
+  $("logout-button").hidden = !state.authEnabled;
+  if (state.authEnabled) {
+    $("logout-button").addEventListener("click", async () => {
+      await apiFetch("/api/auth/logout", {method:"POST"});
+      window.location.reload();
+    });
+  }
+  setupVoiceCapture();
   await refresh();
   connectSocket();
   setInterval(refresh, 15000);
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("provider_connected")) {
+    $("provider-connection-count").textContent = params.get("provider_connected").toUpperCase() + " CONNECTED";
+    history.replaceState(null, "", window.location.pathname);
+  }
+  if (params.has("provider_error")) {
+    $("provider-connection-count").textContent = "CONNECTION NOT COMPLETED";
+    history.replaceState(null, "", window.location.pathname);
+  }
+}
+async function init() {
+  try {
+    const authStatus = await fetch("/api/auth/status").then(r => r.json());
+    state.authEnabled = Boolean(authStatus.auth_enabled);
+    if (state.authEnabled) {
+      const session = await fetch("/api/auth/me", {credentials:"same-origin"});
+      if (!session.ok) {
+        $("auth-overlay").hidden = false;
+        $("auth-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const button = $("auth-submit");
+          button.disabled = true;
+          $("auth-status").textContent = "Checking credentials…";
+          try {
+            const response = await fetch("/api/auth/login", {
+              method:"POST",
+              credentials:"same-origin",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({password:$("auth-password").value})
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.detail || "Login failed");
+            $("auth-overlay").hidden = true;
+            $("auth-password").value = "";
+            await launchDashboard();
+          } catch (err) {
+            $("auth-status").textContent = err.message;
+          } finally {
+            button.disabled = false;
+          }
+        });
+        return;
+      }
+    }
+    await launchDashboard();
+  } catch (err) {
+    console.error("Axersa startup failed", err);
+    $("connection-label").textContent = "STARTUP ERROR";
+    $("mode-label").textContent = err.message;
+  }
 }
 init();
