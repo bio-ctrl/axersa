@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from datetime import date, datetime, time, timezone
 from uuid import uuid4
 from typing import Any
@@ -39,6 +41,11 @@ def create_ambient_router(
             event, snapshot = service.ingest_cgm(payload, reading.source)
         except DuplicateEventError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        try:
+            store.record_glucose(reading)
+        except DuplicateAmbientRecordError:
+            # The hash-chained telemetry event is already durable; retain idempotent behavior.
+            pass
         return {
             "accepted": True,
             "reading": payload,
@@ -49,8 +56,11 @@ def create_ambient_router(
     @router.post("/api/metabolic/biometrics")
     async def record_biometrics(summary: BiometricSummary) -> dict[str, Any]:
         saved = store.record_biometrics(summary)
+        stable_fingerprint = hashlib.sha256(
+            json.dumps(saved, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:32]
         wearable_payload = {
-            "event_id": "ambient-bio-" + uuid4().hex,
+            "event_id": "ambient-bio-" + stable_fingerprint,
             "subject_id": summary.subject_id,
             "timestamp": datetime.combine(
                 summary.summary_date, time.max, tzinfo=timezone.utc
@@ -61,7 +71,11 @@ def create_ambient_router(
             "sleep_minutes": summary.sleep_minutes,
             "strain_score": summary.strain_score,
         }
-        service.ingest_wearable(wearable_payload)
+        try:
+            service.ingest_wearable(wearable_payload)
+        except DuplicateEventError:
+            # An identical daily summary was already projected into the live signal view.
+            pass
         return {"accepted": True, "summary": saved}
 
     @router.post("/api/ambient/events")
