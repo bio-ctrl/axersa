@@ -83,6 +83,7 @@ function renderFleet(fleet) {
   }).join("");
   root.querySelectorAll("[data-subject]").forEach((card) => card.addEventListener("click", () => {
     state.selected = card.dataset.subject;
+    $("provider-subject").value = state.selected;
     const selected = state.subjects.find((item) => item.subject_id === state.selected);
     setMetrics(selected);
     renderFleet(fleet);
@@ -157,7 +158,7 @@ async function refreshTimeline() {
 
 function selectedProviderSubject() {
   const typed = $("provider-subject").value.trim();
-  return state.selected || typed;
+  return typed || state.selected;
 }
 function renderProviderConnections(payload) {
   const root = $("provider-grid");
@@ -215,10 +216,10 @@ function renderProviderConnections(payload) {
   });
 }
 async function refreshProviders() {
-  const subject = selectedProviderSubject();
-  if (state.selected && $("provider-subject").value !== state.selected) {
+  if (!$("provider-subject").value.trim() && state.selected) {
     $("provider-subject").value = state.selected;
   }
+  const subject = selectedProviderSubject();
   const url = "/api/providers/config" + (subject ? "?subject_id=" + encodeURIComponent(subject) : "");
   try {
     const response = await apiFetch(url);
@@ -577,16 +578,22 @@ async function launchDashboard() {
     });
   }
   setupVoiceCapture();
+  const params = new URLSearchParams(window.location.search);
+  const callbackSubject = params.get("subject_id");
+  const connectedProvider = params.get("provider_connected");
+  const providerError = params.get("provider_error");
+  if (callbackSubject) $("provider-subject").value = callbackSubject;
   await refresh();
+  if (callbackSubject || connectedProvider || providerError) await refreshProviders();
   connectSocket();
   setInterval(refresh, 15000);
-  const params = new URLSearchParams(window.location.search);
-  if (params.has("provider_connected")) {
-    $("provider-connection-count").textContent = params.get("provider_connected").toUpperCase() + " CONNECTED";
-    history.replaceState(null, "", window.location.pathname);
+  if (connectedProvider) {
+    $("provider-connection-count").textContent = connectedProvider.toUpperCase() + " CONNECTED";
   }
-  if (params.has("provider_error")) {
+  if (providerError) {
     $("provider-connection-count").textContent = "CONNECTION NOT COMPLETED";
+  }
+  if (callbackSubject || connectedProvider || providerError) {
     history.replaceState(null, "", window.location.pathname);
   }
 }
