@@ -101,6 +101,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError(
             "Non-loopback binding requires AXERSA_COOKIE_SECURE=true behind HTTPS"
         )
+    if not loopback and not config.webhook_secret:
+        raise RuntimeError(
+            "Non-loopback binding requires AXERSA_WEBHOOK_SECRET for signed ingestion routes"
+        )
     if not loopback and (
         ledger.has_unencrypted_events() or ambient_store.has_unencrypted_data()
     ):
@@ -166,10 +170,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "/api/auth/login",
         }
         signed_ingress = (
-            path.startswith("/api/ingest/cgm/")
-            or path == "/api/ingest/wearable"
-            or path == "/api/providers/abbott/partner-ingest"
-            or path == "/api/providers/garmin/partner-ingest"
+            (config.webhook_secret and (
+                path.startswith("/api/ingest/cgm/")
+                or path == "/api/ingest/wearable"
+            ))
+            or (
+                path == "/api/providers/abbott/partner-ingest"
+                and config.abbott_partner_ingress_secret
+            )
+            or (
+                path == "/api/providers/garmin/partner-ingest"
+                and config.garmin_partner_ingress_secret
+            )
         )
         if path not in public_paths and not signed_ingress:
             session = auth_manager.verify_session(request.cookies.get("axersa_session")) if auth_manager else None
@@ -231,7 +243,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             session_token,
             httponly=True,
             secure=secure_cookie,
-            samesite="strict",
+            samesite="lax",
             max_age=SESSION_TTL_SECONDS,
             path="/",
         )
@@ -257,8 +269,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/auth/logout")
     async def auth_logout(response: Response):
-        response.delete_cookie("axersa_session", path="/", httponly=True, samesite="strict")
-        response.delete_cookie("axersa_csrf", path="/", httponly=False, samesite="strict")
+        response.delete_cookie(
+            "axersa_session", path="/", httponly=True, secure=config.cookie_secure,
+            samesite="lax",
+        )
+        response.delete_cookie(
+            "axersa_csrf", path="/", httponly=False, secure=config.cookie_secure,
+            samesite="lax",
+        )
         return {"authenticated": False}
 
     async def publish_snapshot(mode: str = "LIVE INGEST") -> None:
