@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity, Check, ChevronRight, CircleHelp, Database, FileText, HeartPulse,
-  LayoutDashboard, Link2, Moon, RefreshCw, ShieldCheck, Sparkles, Waves,
+  LayoutDashboard, Link2, LogOut, Moon, RefreshCw, ShieldCheck, Sparkles, Waves,
   Wifi, WifiOff, X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -188,6 +188,7 @@ export function App() {
   const [mode, setMode] = useState("LIVE INGEST");
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [demoRunning, setDemoRunning] = useState(false);
+  const [authEnabled, setAuthEnabled] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -225,6 +226,7 @@ export function App() {
       try {
         const auth = await api<{ auth_enabled: boolean }>("/api/auth/status");
         if (cancelled) return;
+        setAuthEnabled(auth.auth_enabled);
         if (auth.auth_enabled) {
           const response = await fetch("/api/auth/me", { credentials: "same-origin" });
           if (!response.ok) {
@@ -345,6 +347,18 @@ export function App() {
       await refreshAll();
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Sign-in failed.");
+    } finally { setBusy(""); }
+  }
+  async function logout() {
+    setBusy("logout");
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+      setLoginPassword("");
+      setLoginError("");
+      setLoginOpen(true);
+      setConnection("AUTH REQUIRED");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Sign out failed.");
     } finally { setBusy(""); }
   }
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -485,6 +499,7 @@ export function App() {
               </Badge>
               <Badge variant="outline" className="hidden sm:inline-flex">{mode}</Badge>
               <Button size="sm" variant="outline" onClick={() => void refreshAll()} disabled={busy !== ""}><RefreshCw className="size-3.5" /> Refresh</Button>
+              {authEnabled && <Button size="sm" variant="ghost" onClick={() => void logout()} disabled={busy !== ""><LogOut className="size-3.5" /> Sign out</Button>}
               {demoEnabled && <Button size="sm" onClick={() => void toggleDemo()} disabled={busy !== ""}>{busy === "demo" ? "Working…" : demoRunning ? <><X className="size-3.5" /> Stop demo</> : <><Activity className="size-3.5" /> Start demo</>}</Button>}
             </div>
           </header>
