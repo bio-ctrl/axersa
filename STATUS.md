@@ -267,3 +267,17 @@ The simulator is deterministic and synthetic. It must not be represented as pati
 The founder's ambition and operating principles remain in the project mission above. The execution standard for this completion pass is unchanged: think ambitiously, ship measurable software, and never upgrade a synthetic test, mock provider response, source file, or roadmap item into a claim of live access, clinical proof, or production readiness.
 
 **Current operating rule:** continue work on `feat/ambient-context-score`; preserve `main`; do not merge PR #1 without explicit authorization.
+
+
+
+### CI hardening verification addendum — 2027-01-01
+
+The workflow was extended to compile the application/scripts with `python -m compileall -q axersa scripts` and syntax-check the dashboard with `node --check web/app.js` before running tests.
+
+GitHub Actions run [53190637911](https://github.com/bio-ctrl/axersa/actions/runs/53190637911), on branch commit `32fde3889f7e17b18c97a7e8b3af2f5ef49bffcc`, completed successfully:
+- Python compile check: **passed**.
+- Dashboard JavaScript syntax check: **passed**.
+- `pytest -q`: **67 passed, 1 warning**.
+- `boot-smoke`: **passed**.
+
+This verifies the repository's source compilation, dashboard JavaScript syntax, automated test paths and server startup for the named code commit. It does not change the external provider, clinical, iOS signing, or production-security gates listed above.
