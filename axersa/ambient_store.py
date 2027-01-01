@@ -234,11 +234,11 @@ class AmbientStore:
                 (subject_id, score_date.isoformat()),
             ).fetchall()
             ambient = connection.execute(
-                """SELECT timestamp, category, summary, source_placeholder
-                   FROM (SELECT timestamp, category, summary, 'user' AS source_placeholder
-                         FROM ambient_events)
-                   WHERE timestamp>=? AND timestamp<? AND ?=? ORDER BY timestamp""",
-                (start.isoformat(), end.isoformat(), subject_id, subject_id),
+                """SELECT timestamp, category, summary
+                   FROM ambient_events
+                   WHERE subject_id=? AND timestamp>=? AND timestamp<?
+                   ORDER BY timestamp""",
+                (subject_id, start.isoformat(), end.isoformat()),
             ).fetchall()
         return (
             [dict(row) for row in glucose],
