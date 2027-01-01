@@ -50,8 +50,11 @@ def _clinical_action_request(message: str) -> bool:
     pattern = (
         r"\b(insulin|dose|dosage|medication|medicine|diagnos\w*|treatment|"
         r"correction factor|hypoglyc\w*|hyperglyc\w*|emergency|"
-        r"what should i (eat|take|do)|should i (eat|take|change)|"
-        r"how much (insulin|medicine)|change my (dose|insulin))\b"
+        r"what should i (eat|take|do)|should i (eat|take|change|do)|what do i do|"
+        r"how much (insulin|medicine)|change my (dose|insulin)|"
+        r"interpret.{0,35}(glucose|blood sugar|reading)|"
+        r"is this.{0,35}(safe|unsafe|dangerous|normal|low|high|urgent)|"
+        r"am i.{0,25}(safe|okay|ok)|does this.{0,35}(mean|look like))\b"
     )
     return re.search(pattern, message, flags=re.IGNORECASE) is not None
 
