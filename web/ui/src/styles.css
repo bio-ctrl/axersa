@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -49,6 +50,11 @@
   --input: 214 24% 86%;
   --ring: 217 91% 62%;
   --radius: 0.75rem;
+  --chart-1: 217 91% 52%;
+  --chart-2: 160 84% 39%;
+  --chart-3: 31 95% 54%;
+  --chart-4: 262 83% 58%;
+  --chart-5: 340 82% 52%;
 }
 
 * { @apply border-border; }
