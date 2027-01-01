@@ -351,3 +351,37 @@ The Oura-first web-pilot decision and supporting README/provider-access document
 - `boot-smoke`: **passed**; the FastAPI app started and the configured HTTP checks succeeded.
 
 This run verifies software behavior for the branch code and CI routes. It does not verify a live Oura account, vendor approval, webhook delivery, clinical validity, independent security certification, or production readiness. PR #1 remains open and unmerged; `main` remains unchanged.
+
+## Diabetes-first product direction and Axi companion — 2027-01-01
+
+**Product thesis:** Axersa is being developed as a provider-independent diabetes intelligence layer for people with Type 1 and Type 2 diabetes. Dexcom, Oura, Apple HealthKit, and other authorized sources supply observations; Axersa owns the normalization, provenance, contextual analysis, user experience, and companion layer. Axersa is not intended to replace sensor manufacturers or simply re-skin their applications.
+
+**Product experience**
+- Reframed the dashboard around diabetes data, glucose history, connected context, personal journaling, and device connections.
+- Added **Axi**, an original Axersa mascot and companion interface, with a premium dark visual system and responsive layout.
+- Added an interactive companion panel with suggested prompts and session-only chat rendering. Chat messages are not persisted in browser storage or the audit ledger.
+- When no local model is present, Axi uses an explicitly labeled deterministic in-browser preview to summarize fields already displayed by Axersa. This is not an LLM and not a clinical interpretation.
+- Hid institutional/fleet diagnostics and the raw audit ledger from the primary consumer dashboard while preserving their DOM-backed diagnostic code for development.
+
+**Local model integration**
+- Added axersa/companion_api.py and mounted its router in axersa/api.py.
+- Added GET /api/companion/status and POST /api/companion/chat.
+- The adapter targets an OpenAI-compatible inference server on loopback only; default is http://127.0.0.1:8000/v1, with optional AXERSA_LOCAL_MODEL_ID. Remote hostnames/IPs are rejected and httpx proxy environment variables are disabled for these requests.
+- The default intended runtime is Meta Muse Inference / Muse Glimmer 1.5, which exposes /v1/models and /v1/chat/completions. Axersa does not automatically send data to a hosted model and has no cloud fallback.
+- The adapter supplies a reduced snapshot (only selected glucose/wearable summary fields) with the prompt. It does not provide tools or write actions to the model. Common medication, insulin, diagnosis, and treatment requests are blocked before model invocation.
+- A local model still needs a compatible runtime and supported hardware. Muse Inference is not claimed to be installed or running in this Codespace. The Codespaces dashboard remains testable in offline-preview mode.
+
+**New tests**
+- Added tests/test_companion_api.py for remote-endpoint rejection, missing-subject handling, and treatment/dose request blocking.
+- Python compile, dashboard JavaScript syntax, complete pytest suite, and server boot-smoke are awaiting CI for this delivery commit.
+
+**Evidence and safety boundary**
+- No live Muse model has been attached or evaluated.
+- No live Dexcom/Oura account connection has been verified in this delivery.
+- The browser preview is deterministic summarization, not an AI model. The local model route is an integration adapter, not evidence that inference has been deployed.
+- The project remains an informational software prototype, not a medical device or clinical decision-support service. It must not diagnose, classify measurements as safe/unsafe, recommend diet/exercise/medication/insulin changes, or perform emergency triage. Added prompt and request guards are defense-in-depth, not clinical validation.
+- Synthetic demo values are for interface testing only and must not be used for medical decisions.
+
+**Delivery branch:** feat/ambient-context-score.  
+**Pull request:** [#1 — Axersa ambient, voice, and provider integration foundations](https://github.com/bio-ctrl/axersa/pull/1).  
+**Main:** unchanged; PR #1 remains open and unmerged.
