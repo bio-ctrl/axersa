@@ -10,7 +10,7 @@ Axersa brings timestamped glucose, biometric, and user-submitted context observa
 
 | Capability | Current implementation | Verification boundary |
 |---|---|---|
-| Signal dashboard | FastAPI + browser UI + live WebSocket updates | CI boot smoke verifies app startup and core HTTP routes |
+| Signal dashboard | FastAPI + React/Vite + Tailwind CSS + locally owned shadcn/ui components; live WebSocket updates; classic browser UI retained at `/legacy` | CI builds the React bundle and boot-smokes both dashboard routes and static assets |
 | Existing telemetry | Normalized CGM and wearable observations, event provenance, descriptive analysis | Automated tests; no production sensor accuracy claim |
 | Ambient context | Typed note, explicit local-storage consent, local parser, editable event list | Automated tests; note content is encrypted at rest only when a data key is configured |
 | User-started voice transcription | Browser SpeechRecognition where available; explicit mic consent, Start/Stop controls, editable transcript | Browser-dependent; raw audio is not uploaded to Axersa, but the browser speech service may process audio externally |
