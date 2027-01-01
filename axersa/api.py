@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+import ipaddress
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from axersa.ambient_api import create_ambient_router
 from axersa.ambient_store import AmbientStore
+from axersa.auth import AuthManager, SESSION_TTL_SECONDS
 from axersa.config import Settings
 from axersa.demo import run_demo_stream
 from axersa.ingestion import (
@@ -25,8 +28,25 @@ from axersa.ingestion import (
 from axersa.ledger import AuditLedger
 from axersa.models import IngestReceipt
 from axersa.service import AxersaService, DuplicateEventError
+from axersa.provider_store import ProviderStore
+from axersa.providers import ProviderIntegrationService
+from axersa.provider_api import create_provider_router
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+
+
+class LoginRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=1024)
+
+
+def _is_loopback_host(host: str) -> bool:
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
 
 
 class ConnectionManager:
@@ -65,6 +85,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     manager = ConnectionManager()
     ambient_store = AmbientStore(config.ledger_path)
 
+    loopback = _is_loopback_host(config.host)
+    auth_enabled = bool(config.admin_password_hash)
+    if config.admin_password_hash and not config.session_secret:
+        raise RuntimeError("AXERSA_SESSION_SECRET is required when admin authentication is enabled")
+    if not loopback and (not config.admin_password_hash or not config.session_secret):
+        raise RuntimeError(
+            "Non-loopback binding requires AXERSA_ADMIN_PASSWORD_HASH and AXERSA_SESSION_SECRET"
+        )
+    if not loopback and not config.host:
+        raise RuntimeError("AXERSA_HOST must be explicitly configured")
+    auth_manager = (
+        AuthManager(config.admin_password_hash, config.session_secret)
+        if auth_enabled and config.session_secret and config.admin_password_hash
+        else None
+    )
+
+    provider_store = (
+        ProviderStore(config.ledger_path, config.token_encryption_key)
+        if config.token_encryption_key
+        else None
+    )
+    provider_service = (
+        ProviderIntegrationService(config, provider_store, ambient_store, service, ledger)
+        if provider_store
+        else None
+    )
+
     app = FastAPI(
         title="Axersa",
         version="0.1.0",
@@ -77,6 +124,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.service = service
     app.state.manager = manager
     app.state.ambient_store = ambient_store
+    app.state.provider_store = provider_store
+    app.state.provider_service = provider_service
+    app.state.auth_enabled = auth_enabled
+    app.include_router(
+        create_provider_router(config, provider_service, ambient_store, service, ledger)
+    )
     app.include_router(
         create_ambient_router(
             ambient_store,
@@ -88,6 +141,95 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.demo_task = None
     app.state.demo_stop = None
+
+    @app.middleware("http")
+    async def authenticate_api_requests(request: Request, call_next):
+        path = request.url.path
+        if not auth_enabled or not path.startswith("/api/"):
+            return await call_next(request)
+        public_paths = {
+            "/api/health",
+            "/api/auth/status",
+            "/api/auth/login",
+        }
+        signed_ingress = (
+            path.startswith("/api/ingest/cgm/")
+            or path == "/api/ingest/wearable"
+            or path == "/api/providers/abbott/partner-ingest"
+            or path == "/api/providers/garmin/partner-ingest"
+        )
+        if path not in public_paths and not signed_ingress:
+            session = auth_manager.verify_session(request.cookies.get("axersa_session")) if auth_manager else None
+            if not session:
+                return JSONResponse({"detail": "authentication required"}, status_code=401)
+            if request.method.upper() not in {"GET", "HEAD", "OPTIONS"}:
+                origin = request.headers.get("origin")
+                host = request.headers.get("host", "")
+                if origin:
+                    try:
+                        if urlsplit(origin).netloc.lower() != host.lower():
+                            return JSONResponse({"detail": "cross-origin request rejected"}, status_code=403)
+                    except ValueError:
+                        return JSONResponse({"detail": "invalid request origin"}, status_code=403)
+                if not auth_manager.valid_csrf(
+                    session,
+                    request.cookies.get("axersa_csrf"),
+                    request.headers.get("X-CSRF-Token"),
+                ):
+                    return JSONResponse({"detail": "CSRF validation failed"}, status_code=403)
+        return await call_next(request)
+
+    @app.get("/api/auth/status")
+    async def auth_status() -> dict[str, Any]:
+        return {"auth_enabled": auth_enabled}
+
+    @app.post("/api/auth/login")
+    async def auth_login(payload: LoginRequest, request: Request, response):
+        if not auth_manager:
+            return {"authenticated": True, "auth_enabled": False}
+        origin = request.headers.get("origin")
+        host = request.headers.get("host", "")
+        if origin and urlsplit(origin).netloc.lower() != host.lower():
+            raise HTTPException(status_code=403, detail="cross-origin login rejected")
+        remote_key = request.client.host if request.client else "unknown"
+        if not auth_manager.authenticate(payload.password, remote_key):
+            raise HTTPException(status_code=401, detail="invalid credentials or login temporarily locked")
+        session_token, csrf_token = auth_manager.issue_session()
+        secure_cookie = request.url.scheme == "https"
+        response.set_cookie(
+            "axersa_session",
+            session_token,
+            httponly=True,
+            secure=secure_cookie,
+            samesite="strict",
+            max_age=SESSION_TTL_SECONDS,
+            path="/",
+        )
+        response.set_cookie(
+            "axersa_csrf",
+            csrf_token,
+            httponly=False,
+            secure=secure_cookie,
+            samesite="strict",
+            max_age=SESSION_TTL_SECONDS,
+            path="/",
+        )
+        return {"authenticated": True, "expires_in": SESSION_TTL_SECONDS}
+
+    @app.get("/api/auth/me")
+    async def auth_me(request: Request) -> dict[str, Any]:
+        if not auth_enabled:
+            return {"authenticated": True, "role": "local"}
+        session = auth_manager.verify_session(request.cookies.get("axersa_session")) if auth_manager else None
+        if not session:
+            raise HTTPException(status_code=401, detail="authentication required")
+        return {"authenticated": True, "role": "admin", "expires_at": session["exp"]}
+
+    @app.post("/api/auth/logout")
+    async def auth_logout(response):
+        response.delete_cookie("axersa_session", path="/", httponly=True, samesite="strict")
+        response.delete_cookie("axersa_csrf", path="/", httponly=False, samesite="strict")
+        return {"authenticated": False}
 
     async def publish_snapshot(mode: str = "LIVE INGEST") -> None:
         await manager.broadcast(
@@ -109,9 +251,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "ok",
             "service": "axersa",
-            "ledger": str(config.ledger_path),
             "ledger_integrity": ledger.verify()["valid"],
             "demo_enabled": config.demo_enabled,
+            "authentication_required": auth_enabled,
         }
 
     @app.get("/api/config")
@@ -238,6 +380,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.websocket("/ws/live")
     async def websocket_live(websocket: WebSocket) -> None:
+        if auth_enabled:
+            session = auth_manager.verify_session(websocket.cookies.get("axersa_session")) if auth_manager else None
+            if not session:
+                await websocket.close(code=4401)
+                return
         await manager.connect(websocket)
         try:
             await websocket.send_json(
