@@ -130,3 +130,74 @@ def test_oura_sync_maps_daily_sleep_and_hrv_without_readiness_claims(tmp_path):
     assert biometric_rows[0]["hrv_ms"] == 52
     assert biometric_rows[0]["sleep_score"] == 84
     assert live_service.subject_snapshot("subject-oura") is not None
+
+
+
+def test_dexcom_sync_converts_mmol_and_is_idempotent(tmp_path):
+    service, store, live_service, _ = make_service(tmp_path)
+    store.save_tokens("dexcom", "subject-dexcom", {
+        "access_token": "access",
+        "refresh_token": "refresh",
+        "expires_at": int(time.time()) + 3600,
+    }, ["offline_access"])
+    stamp = datetime.now(timezone.utc).replace(second=0, microsecond=0).isoformat().replace("+00:00", "Z")
+    payload = {"records": [{
+        "id": "dexcom-record-unique-123",
+        "systemTime": stamp,
+        "displayTime": stamp,
+        "value": 6.0,
+        "trend": "flat",
+        "unit": "mmol/L",
+    }]}
+    with patch("axersa.providers.urlopen", return_value=FakeResponse(payload)):
+        first = service.sync("dexcom", "subject-dexcom", date.today(), date.today())
+    with patch("axersa.providers.urlopen", return_value=FakeResponse(payload)):
+        second = service.sync("dexcom", "subject-dexcom", date.today(), date.today())
+    assert first["accepted"] == 1
+    assert second["accepted"] == 0
+    assert second["skipped"] == 1
+    reading = live_service.subjects["subject-dexcom"]["glucose"][0]
+    assert abs(reading["glucose_mg_dl"] - 108.1092) < 0.01
+
+
+def test_expired_oura_token_refresh_rotates_single_use_refresh_token(tmp_path):
+    service, store, *_ = make_service(tmp_path)
+    store.save_tokens("oura", "subject-oura", {
+        "access_token": "old-access",
+        "refresh_token": "old-single-use-refresh",
+        "expires_at": int(time.time()) - 10,
+    }, ["daily"])
+    with patch("axersa.providers.urlopen", return_value=FakeResponse({
+        "access_token": "new-access",
+        "refresh_token": "new-single-use-refresh",
+        "expires_in": 3600,
+        "token_type": "Bearer",
+    })):
+        access_token, base_url = service._access_token("oura", "subject-oura")
+    assert access_token == "new-access"
+    assert base_url == "https://api.ouraring.com"
+    saved = store.get_tokens("oura", "subject-oura")
+    assert saved["refresh_token"] == "new-single-use-refresh"
+
+
+def test_oura_multiple_sleep_periods_are_combined_per_day(tmp_path):
+    service, store, _, _ = make_service(tmp_path)
+    store.save_tokens("oura", "subject-oura", {
+        "access_token": "access",
+        "refresh_token": "refresh",
+        "expires_at": int(time.time()) + 3600,
+    }, ["daily"])
+    day = date.today().isoformat()
+    sleep = {"data": [
+        {"day": day, "average_hrv": 40, "total_sleep_duration": 4 * 3600},
+        {"day": day, "average_hrv": 60, "total_sleep_duration": 2 * 3600},
+    ]}
+    daily_sleep = {"data": [{"day": day, "score": 83}]}
+    with patch("axersa.providers.urlopen", side_effect=[
+        FakeResponse(sleep), FakeResponse(daily_sleep)
+    ]):
+        result = service.sync("oura", "subject-oura", date.today(), date.today())
+    assert result["accepted_daily_summaries"] == 1
+    _, rows, _ = service.ambient_store.get_day_inputs("subject-oura", date.today())
+    assert rows[0]["sleep_minutes"] == 360
+    assert abs(rows[0]["hrv_ms"] - (40 * 4 + 60 * 2) / 6) < 0.01
