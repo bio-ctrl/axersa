@@ -481,7 +481,9 @@ class AmbientStore:
             if encrypted_payload is not None:
                 item.update(self._decrypt(encrypted_payload) or {})
             if "entities_json" in item:
-                item["entities"] = json.loads(item.pop("entities_json"))
+                encoded_entities = json.loads(item.pop("entities_json"))
+                if "entities" not in item:
+                    item["entities"] = encoded_entities
             item["needs_review"] = bool(item["needs_review"])
             item["external_processing"] = bool(item["external_processing"])
             item["external_processing_requested"] = bool(item["external_processing_requested"])
