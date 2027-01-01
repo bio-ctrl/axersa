@@ -73,3 +73,20 @@ def test_duplicate_event_ids_are_rejected(tmp_path):
         pass
     else:
         raise AssertionError("duplicate event identifiers must be rejected")
+
+
+def test_partial_biometric_update_preserves_existing_fields(tmp_path):
+    store = AmbientStore(tmp_path / "ambient.sqlite3")
+    day = date(2027, 1, 1)
+    store.record_biometrics(BiometricSummary(
+        subject_id="subject-a", summary_date=day, hrv_ms=48,
+        resting_heart_rate_bpm=61, source="oura",
+    ))
+    store.record_biometrics(BiometricSummary(
+        subject_id="subject-a", summary_date=day, sleep_minutes=420, source="oura",
+    ))
+    _, biometrics, _ = store.get_day_inputs("subject-a", day)
+    assert len(biometrics) == 1
+    assert biometrics[0]["hrv_ms"] == 48
+    assert biometrics[0]["resting_heart_rate_bpm"] == 61
+    assert biometrics[0]["sleep_minutes"] == 420
