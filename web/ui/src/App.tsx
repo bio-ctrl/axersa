@@ -502,7 +502,7 @@ export function App() {
                     Your diabetes data,
                     <br />
                     <span className="hero-rotator" aria-label="in context.">
-                      <span>in context.</span><span>connected.</span><span>in sync.</span><span>in focus.</span><span>in context.</span>
+                      <span className="hero-rotator-track"><span>in context.</span><span>connected.</span><span>in sync.</span><span>in focus.</span><span>in context.</span></span>
                     </span>
                   </>}
                   description="A clear view across the devices and daily context you choose to connect. Axersa organizes observations and shows where each signal came from."
