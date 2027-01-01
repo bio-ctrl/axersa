@@ -251,21 +251,31 @@ def create_provider_router(
                     strain_score=row.get("strain_score"),
                     source="garmin",
                 )
-                ambient_store.record_biometrics(summary)
-                service.ingest_wearable({
-                    "event_id": "garmin-" + hashlib.sha256(
-                        (subject_id + str(row["summary_date"])).encode()
-                    ).hexdigest()[:24],
+                saved = ambient_store.record_biometrics(summary)
+                wearable_payload = {
                     "subject_id": subject_id,
                     "timestamp": datetime.combine(
                         summary.summary_date, datetime.max.time(), tzinfo=timezone.utc
                     ).isoformat(),
                     "source": "garmin",
-                    "hrv_ms": summary.hrv_ms,
-                    "resting_heart_rate_bpm": summary.resting_heart_rate_bpm,
-                    "sleep_minutes": summary.sleep_minutes,
-                    "strain_score": summary.strain_score,
-                })
+                    "hrv_ms": saved.get("hrv_ms"),
+                    "resting_heart_rate_bpm": saved.get("resting_heart_rate_bpm"),
+                    "sleep_minutes": saved.get("sleep_minutes"),
+                    "strain_score": saved.get("strain_score"),
+                }
+                if any(
+                    wearable_payload[field] is not None
+                    for field in ("hrv_ms", "resting_heart_rate_bpm", "sleep_minutes", "strain_score")
+                ):
+                    fingerprint = hashlib.sha256(
+                        json.dumps(saved, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                    ).hexdigest()[:32]
+                    wearable_payload["event_id"] = "garmin-" + fingerprint
+                    try:
+                        service.ingest_wearable(wearable_payload)
+                    except ValueError:
+                        # A previously accepted identical summary is safe to replay.
+                        pass
                 accepted += 1
             except (ValueError, TypeError, KeyError):
                 skipped += 1
