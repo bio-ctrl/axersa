@@ -10,7 +10,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
@@ -177,14 +177,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     request.headers.get("X-CSRF-Token"),
                 ):
                     return JSONResponse({"detail": "CSRF validation failed"}, status_code=403)
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy", "microphone=(self), camera=(), geolocation=()"
+        )
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; connect-src 'self' wss:; img-src 'self' data:; "
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+        )
+        if request.url.scheme == "https":
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     @app.get("/api/auth/status")
     async def auth_status() -> dict[str, Any]:
         return {"auth_enabled": auth_enabled}
 
     @app.post("/api/auth/login")
-    async def auth_login(payload: LoginRequest, request: Request, response):
+    async def auth_login(payload: LoginRequest, request: Request, response: Response):
         if not auth_manager:
             return {"authenticated": True, "auth_enabled": False}
         origin = request.headers.get("origin")
@@ -226,7 +243,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"authenticated": True, "role": "admin", "expires_at": session["exp"]}
 
     @app.post("/api/auth/logout")
-    async def auth_logout(response):
+    async def auth_logout(response: Response):
         response.delete_cookie("axersa_session", path="/", httponly=True, samesite="strict")
         response.delete_cookie("axersa_csrf", path="/", httponly=False, samesite="strict")
         return {"authenticated": False}
