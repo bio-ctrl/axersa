@@ -100,6 +100,7 @@ class AmbientStore:
             needs_review INTEGER NOT NULL,
             parser TEXT NOT NULL,
             external_processing INTEGER NOT NULL,
+            external_processing_requested INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_ambient_subject_timestamp
@@ -194,13 +195,14 @@ class AmbientStore:
                     """INSERT INTO ambient_events
                        (event_id, subject_id, timestamp, raw_text, category, summary,
                         event_time_hint, entities_json, confidence, needs_review, parser,
-                        external_processing, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        external_processing, external_processing_requested, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
                         data["event_id"], data["subject_id"], data["timestamp"],
                         data["raw_text"], parsed["category"], parsed["summary"],
                         parsed["event_time_hint"], json.dumps(parsed["entities"]),
                         parsed["confidence"], int(parsed["needs_review"]), parsed["parser"],
+                        int(parsed["parser"] == "openai_structured_output"),
                         int(data["allow_external_processing"]), self._now(),
                     ),
                 )
@@ -214,7 +216,8 @@ class AmbientStore:
             "timestamp": data["timestamp"],
             "raw_text": data["raw_text"],
             **parsed,
-            "external_processing": data["allow_external_processing"],
+            "external_processing": parsed["parser"] == "openai_structured_output",
+            "external_processing_requested": data["allow_external_processing"],
         }
 
     def get_day_inputs(
@@ -320,7 +323,7 @@ class AmbientStore:
             rows = connection.execute(
                 """SELECT event_id, subject_id, timestamp, raw_text, category, summary,
                           event_time_hint, entities_json, confidence, needs_review, parser,
-                          external_processing
+                          external_processing, external_processing_requested
                    FROM ambient_events WHERE subject_id=? ORDER BY timestamp DESC LIMIT ?""",
                 (subject_id, safe_limit),
             ).fetchall()
