@@ -126,7 +126,8 @@ def create_ambient_router(
         return {
             "parser_mode": "openai_opt_in_available" if llm_api_key else "local_rules_only",
             "external_processing_requires_per_event_opt_in": True,
-            "microphone_capture": "not_enabled; endpoint accepts user-entered text or an approved transcript",
+            "microphone_capture": "browser SpeechRecognition is user-started and browser-controlled where supported; raw audio is not posted to or stored by Axersa",
+            "voice_privacy": "The browser speech service may process audio outside Axersa; users must review transcripts and avoid recording other people without permission.",
             "safety": "Context extraction only; no diagnosis or treatment recommendations.",
         }
 
