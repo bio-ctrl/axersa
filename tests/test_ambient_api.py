@@ -69,3 +69,25 @@ def test_ambient_raw_text_is_not_written_to_immutable_audit_payload(tmp_path):
         ledger = client.get("/api/ledger").json()["events"]
         serialized = str([event["payload"] for event in ledger])
         assert secret_note not in serialized
+
+def test_daily_score_also_reads_existing_telemetry_ingestion(tmp_path):
+    with make_client(tmp_path) as client:
+        stamp = datetime(2027, 1, 1, 8, tzinfo=timezone.utc).isoformat()
+        cgm = client.post("/api/ingest/cgm/custom", json={
+            "event_id": "legacy-glucose-001", "subject_id": "legacy-subject",
+            "timestamp": stamp, "glucose_mg_dl": 115,
+        })
+        assert cgm.status_code == 200
+        wearable = client.post("/api/ingest/wearable", json={
+            "event_id": "legacy-wearable-001", "subject_id": "legacy-subject",
+            "timestamp": stamp, "source": "demo", "hrv_ms": 48,
+            "resting_heart_rate_bpm": 61, "sleep_minutes": 420, "strain_score": 33,
+        })
+        assert wearable.status_code == 200
+        score = client.get(
+            "/api/metabolic/score",
+            params={"subject_id": "legacy-subject", "score_date": "2027-01-01"},
+        ).json()
+        assert score["components"]["glucose_coverage"] > 0
+        assert score["components"]["biometric_coverage"] > 0
+
