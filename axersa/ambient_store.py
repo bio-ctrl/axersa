@@ -222,7 +222,7 @@ class AmbientStore:
         end = start + timedelta(days=1)
         with self._lock, self._connection() as connection:
             glucose = connection.execute(
-                """SELECT timestamp, glucose_mg_dl, trend_arrow, source
+                """SELECT event_id, timestamp, glucose_mg_dl, trend_arrow, source
                    FROM glucose_readings WHERE subject_id=? AND timestamp>=? AND timestamp<?
                    ORDER BY timestamp""",
                 (subject_id, start.isoformat(), end.isoformat()),
@@ -240,10 +240,69 @@ class AmbientStore:
                    ORDER BY timestamp""",
                 (subject_id, start.isoformat(), end.isoformat()),
             ).fetchall()
+            legacy_events = connection.execute(
+                """SELECT event_type, source, payload_json FROM audit_events
+                   WHERE subject_id=? AND event_type IN ('telemetry.cgm', 'telemetry.wearable')
+                   ORDER BY id ASC""",
+                (subject_id,),
+            ).fetchall()
+
+        glucose_rows = [dict(row) for row in glucose]
+        seen_glucose_ids = {row["event_id"] for row in glucose_rows}
+        biometric_by_source: dict[str, dict[str, Any]] = {}
+        for row in biometrics:
+            item = dict(row)
+            source = str(item["source"])
+            target = biometric_by_source.setdefault(
+                source, {"summary_date": score_date.isoformat(), "source": source}
+            )
+            for field in (
+                "hrv_ms", "resting_heart_rate_bpm", "sleep_score", "sleep_minutes", "strain_score"
+            ):
+                if item.get(field) is not None:
+                    target[field] = item[field]
+
+        for event in legacy_events:
+            payload = json.loads(event["payload_json"])
+            stamp_value = payload.get("timestamp")
+            if not stamp_value:
+                continue
+            try:
+                stamp = datetime.fromisoformat(str(stamp_value))
+                stamp = stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+                stamp = stamp.astimezone(timezone.utc)
+            except ValueError:
+                continue
+            if stamp.date() != score_date:
+                continue
+            if event["event_type"] == "telemetry.cgm":
+                event_id = str(payload.get("event_id", ""))
+                if event_id not in seen_glucose_ids and payload.get("glucose_mg_dl") is not None:
+                    glucose_rows.append({
+                        "event_id": event_id,
+                        "timestamp": stamp.isoformat(),
+                        "glucose_mg_dl": payload["glucose_mg_dl"],
+                        "trend_arrow": payload.get("trend"),
+                        "source": payload.get("source") or event["source"],
+                    })
+                    seen_glucose_ids.add(event_id)
+            elif event["event_type"] == "telemetry.wearable":
+                source = str(payload.get("source") or event["source"] or "custom")
+                target = biometric_by_source.setdefault(
+                    source, {"summary_date": score_date.isoformat(), "source": source}
+                )
+                for field in (
+                    "hrv_ms", "resting_heart_rate_bpm", "sleep_score",
+                    "sleep_minutes", "strain_score",
+                ):
+                    if payload.get(field) is not None:
+                        target[field] = payload[field]
+
+        ambient_rows = [dict(row) for row in ambient]
         return (
-            [dict(row) for row in glucose],
-            [dict(row) for row in biometrics],
-            [dict(row) for row in ambient],
+            sorted(glucose_rows, key=lambda row: row["timestamp"]),
+            list(biometric_by_source.values()),
+            ambient_rows,
         )
 
     def list_ambient_events(self, subject_id: str, limit: int = 20) -> list[dict[str, Any]]:
