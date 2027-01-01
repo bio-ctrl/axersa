@@ -61,6 +61,7 @@ function renderFleet(fleet) {
     setMetrics(selected);
     renderFleet(fleet);
     refreshTimeline();
+    refreshAmbient();
   }));
 }
 function renderActions(events) {
