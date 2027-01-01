@@ -95,12 +95,12 @@ def test_daily_score_also_reads_existing_telemetry_ingestion(tmp_path):
 
 def test_explanation_route_reports_rule_basis_and_trajectory_scope(tmp_path):
     with make_client(tmp_path) as client:
-        stamp = datetime.now(timezone.utc).isoformat()
+        stamp = datetime.now(timezone.utc)
         for index, value in enumerate((100, 110, 120)):
             response = client.post("/api/ingest/cgm/custom", json={
                 "event_id": f"explain-cgm-{index:03d}",
                 "subject_id": "explain-subject",
-                "timestamp": stamp.replace("Z", "+00:00") if stamp.endswith("Z") else stamp,
+                "timestamp": (stamp + timedelta(minutes=index * 5)).isoformat(),
                 "glucose_mg_dl": value,
             })
             assert response.status_code == 200
