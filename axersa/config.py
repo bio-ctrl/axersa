@@ -23,6 +23,7 @@ class Settings:
     ambient_llm_api_key: str | None = None
     ambient_llm_model: str = "gpt-6.3-astra"
     token_encryption_key: str | None = None
+    data_encryption_key: str | None = None
     oura_client_id: str | None = None
     oura_client_secret: str | None = None
     oura_redirect_uri: str | None = None
@@ -50,6 +51,7 @@ class Settings:
             ambient_llm_api_key=os.getenv("AXERSA_OPENAI_API_KEY") or None,
             ambient_llm_model=os.getenv("AXERSA_AMBIENT_MODEL", "gpt-6.3-astra"),
             token_encryption_key=os.getenv("AXERSA_TOKEN_ENCRYPTION_KEY") or None,
+            data_encryption_key=os.getenv("AXERSA_DATA_ENCRYPTION_KEY") or None,
             oura_client_id=os.getenv("AXERSA_OURA_CLIENT_ID") or None,
             oura_client_secret=os.getenv("AXERSA_OURA_CLIENT_SECRET") or None,
             oura_redirect_uri=os.getenv("AXERSA_OURA_REDIRECT_URI") or None,
