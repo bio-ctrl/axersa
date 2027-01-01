@@ -80,12 +80,16 @@ class ConnectionManager:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings.from_env()
-    ledger = AuditLedger(config.ledger_path)
+    loopback = _is_loopback_host(config.host)
+    if not loopback and not config.data_encryption_key:
+        raise RuntimeError(
+            "Non-loopback binding requires AXERSA_DATA_ENCRYPTION_KEY for sensitive records"
+        )
+    ledger = AuditLedger(config.ledger_path, config.data_encryption_key)
     service = AxersaService(ledger)
     manager = ConnectionManager()
-    ambient_store = AmbientStore(config.ledger_path)
+    ambient_store = AmbientStore(config.ledger_path, config.data_encryption_key)
 
-    loopback = _is_loopback_host(config.host)
     auth_enabled = bool(config.admin_password_hash)
     if config.admin_password_hash and not config.session_secret:
         raise RuntimeError("AXERSA_SESSION_SECRET is required when admin authentication is enabled")
@@ -93,8 +97,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError(
             "Non-loopback binding requires AXERSA_ADMIN_PASSWORD_HASH and AXERSA_SESSION_SECRET"
         )
-    if not loopback and not config.host:
-        raise RuntimeError("AXERSA_HOST must be explicitly configured")
+    if not loopback and (
+        ledger.has_unencrypted_events() or ambient_store.has_unencrypted_data()
+    ):
+        raise RuntimeError(
+            "Non-loopback deployment blocked: legacy plaintext records exist. "
+            "Use a new encrypted database or complete a reviewed offline migration first."
+        )
     auth_manager = (
         AuthManager(config.admin_password_hash, config.session_secret)
         if auth_enabled and config.session_secret and config.admin_password_hash
