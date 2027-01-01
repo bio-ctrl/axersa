@@ -204,3 +204,22 @@ def test_reposting_identical_daily_biometrics_does_not_duplicate_live_events(tmp
             and row["subject_id"] == "subject-biometric-idempotency"
         ]
         assert len(wearable_events) == 1
+
+
+
+def test_sleep_score_only_biometrics_do_not_create_empty_live_wearable_event(tmp_path):
+    with make_client(tmp_path) as client:
+        response = client.post("/api/metabolic/biometrics", json={
+            "subject_id": "subject-score-only",
+            "summary_date": "2027-01-01",
+            "sleep_score": 82,
+            "source": "oura",
+        })
+        assert response.status_code == 200
+        assert response.json()["summary"]["sleep_score"] == 82
+        ledger = client.get("/api/ledger").json()["events"]
+        assert not any(
+            event["event_type"] == "telemetry.wearable"
+            and event["subject_id"] == "subject-score-only"
+            for event in ledger
+        )
