@@ -385,3 +385,13 @@ This run verifies software behavior for the branch code and CI routes. It does n
 **Delivery branch:** feat/ambient-context-score.  
 **Pull request:** [#1 — Axersa ambient, voice, and provider integration foundations](https://github.com/bio-ctrl/axersa/pull/1).  
 **Main:** unchanged; PR #1 remains open and unmerged.
+
+
+### Axi integration hardening follow-up — 2027-01-01
+
+- Promoted httpx into the runtime dependency list because the loopback model adapter is part of the application runtime, not merely a development tool.
+- Updated the existing dashboard smoke assertion and static-route test for the new diabetes-first headline and Axi companion.
+- Expanded companion request filtering to refuse medical interpretation/triage prompts (for example, asking whether a glucose reading is safe or normal), in addition to medication, treatment, and insulin/dose requests.
+- Added a mocked adapter test confirming that selected signal context is sent to the configured loopback model endpoint and that proxy environment variables are disabled.
+- GitHub Actions and combined commit status were queried for the latest branch head at this update. Both returned no run/status entries. **No CI pass is claimed for the Axi delivery yet.** The earlier 67-test result applies only to its separately named prior commit.
+- The Codespaces developer must pull the latest feature branch and run the compile, JavaScript syntax, pytest, and server smoke checks locally before treating this delivery as verified.
