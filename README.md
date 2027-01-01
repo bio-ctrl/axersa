@@ -42,3 +42,35 @@ The ledger is tamper-evident, not tamper-proof: an attacker with full filesystem
 ```bash
 pytest -q
 ```
+
+
+## Additive context and scoring layer
+
+The context extension creates versioned tables alongside the existing audit ledger; it does not replace or rewrite the original telemetry schema. New routes are:
+
+- `POST /api/metabolic/glucose` — normalized timestamped glucose observations with Dexcom, Libre, Nightscout, custom, or demo source labels.
+- `POST /api/metabolic/biometrics` — daily HRV, resting heart rate, sleep score/duration, and strain summaries.
+- `POST /api/ambient/events` — explicitly user-submitted text or an approved voice transcript. Storage requires `consent_confirmed: true`.
+- `GET /api/ambient/events?subject_id=<id>` — list a subject's recent context notes.
+- `GET /api/metabolic/score?subject_id=<id>&score_date=YYYY-MM-DD` — compute and persist a daily 0–100 context-coverage index.
+- `GET /api/ambient/config` — report parser mode and consent settings.
+
+**Score semantics:** the number is a data-completeness/context-coverage index, not a measure of metabolic health, glucose control, recovery, or readiness. Its four equally weighted components are glucose sample coverage, biometric-field coverage, logged context-category coverage, and time-window coverage. Physiological values are not scored as good or bad. The color labels are neutral/amber/blue to avoid implying clinical risk or health status.
+
+**Ambient AI:** local rules are the default. Set `AXERSA_OPENAI_API_KEY` and optionally `AXERSA_AMBIENT_MODEL` to enable the remote Structured Outputs parser. An individual event must also set `allow_external_processing: true`; otherwise its text is never sent to the external parser. If the remote parser fails, Axersa falls back to local rules and flags uncertain notes for review. The dashboard does not activate a microphone; it accepts text or a transcript that a user chooses to paste.
+
+**Synthetic data:** after installing the package, run:
+
+```bash
+python scripts/simulate_user.py --days 14 --output axersa-14-day-synthetic.json
+```
+
+To ingest the generated synthetic records into a running local instance (and populate both the new context panels and the original signal core):
+
+```bash
+AXERSA_DEMO_ENABLED=true python -m axersa
+# In another terminal:
+python scripts/simulate_user.py --ingest --days 14
+```
+
+Every generated record is marked `demo`. This generator creates software test data, not patient, customer, or field evidence.
