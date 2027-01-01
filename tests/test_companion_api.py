@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi.testclient import TestClient
 
 from axersa.api import create_app
@@ -34,7 +36,7 @@ def test_companion_blocks_treatment_and_dose_requests_without_model(tmp_path, mo
         ingest = client.post("/api/ingest/cgm/custom", json={
             "event_id": "companion-glucose-001",
             "subject_id": "companion-subject",
-            "timestamp": "2027-01-01T12:00:00+00:00",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "glucose_mg_dl": 118,
         })
         assert ingest.status_code == 200
