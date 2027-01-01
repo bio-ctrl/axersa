@@ -499,7 +499,7 @@ export function App() {
               </Badge>
               <Badge variant="outline" className="hidden sm:inline-flex">{mode}</Badge>
               <Button size="sm" variant="outline" onClick={() => void refreshAll()} disabled={busy !== ""}><RefreshCw className="size-3.5" /> Refresh</Button>
-              {authEnabled && <Button size="sm" variant="ghost" onClick={() => void logout()} disabled={busy !== ""><LogOut className="size-3.5" /> Sign out</Button>}
+              {authEnabled && <Button size="sm" variant="ghost" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
               {demoEnabled && <Button size="sm" onClick={() => void toggleDemo()} disabled={busy !== ""}>{busy === "demo" ? "Working…" : demoRunning ? <><X className="size-3.5" /> Stop demo</> : <><Activity className="size-3.5" /> Start demo</>}</Button>}
             </div>
           </header>
