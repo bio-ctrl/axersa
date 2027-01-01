@@ -90,3 +90,31 @@ def test_partial_biometric_update_preserves_existing_fields(tmp_path):
     assert biometrics[0]["hrv_ms"] == 48
     assert biometrics[0]["resting_heart_rate_bpm"] == 61
     assert biometrics[0]["sleep_minutes"] == 420
+
+
+def test_v1_ambient_table_gets_additive_v2_column_migration(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "previous-version.sqlite3"
+    store = AmbientStore(database)
+    with store._connection() as connection:
+        connection.execute(
+            "ALTER TABLE ambient_events DROP COLUMN external_processing_requested"
+        )
+        connection.execute("DELETE FROM axersa_schema_migrations WHERE version=2")
+        connection.execute(
+            "INSERT OR IGNORE INTO axersa_schema_migrations(version, applied_at) VALUES (1, ?)",
+            ("2027-01-01T00:00:00+00:00",),
+        )
+    migrated = AmbientStore(database)
+    with migrated._connection() as connection:
+        columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(ambient_events)").fetchall()
+        }
+        versions = {
+            row["version"] for row in connection.execute(
+                "SELECT version FROM axersa_schema_migrations"
+            ).fetchall()
+        }
+    assert "external_processing_requested" in columns
+    assert 1 in versions and 2 in versions
