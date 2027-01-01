@@ -366,7 +366,7 @@ export function App() {
       setChatMessages((items) => [...items, { role: "assistant", content: messageText + " No hosted-model fallback is used; the local model must be connected to enable inference." }]);
     } finally { setChatBusy(false); }
   }
-  async function saveJournal(event: React.FormEvent<HTMLFormElement>) {
+  async function saveJournal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || !journalNote.trim() || !journalConsent) return;
     setBusy("journal");
