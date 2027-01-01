@@ -15,12 +15,15 @@ from axersa.ambient_models import (
 )
 from axersa.ambient_store import AmbientStore, DuplicateAmbientRecordError
 from axersa.ledger import AuditLedger
+from axersa.explanation_engine import explain_signal_snapshot
+from axersa.service import AxersaService
 from axersa.scoring_engine import compute_daily_metabolic_score
 
 
 def create_ambient_router(
     store: AmbientStore,
     ledger: AuditLedger,
+    service: AxersaService,
     *,
     llm_api_key: str | None = None,
     llm_model: str = "gpt-6.3-astra",
@@ -100,6 +103,13 @@ def create_ambient_router(
             subject_id, selected_date, glucose, biometrics, ambient
         )
         return store.save_daily_score(score)
+
+
+    @router.get("/api/metabolic/explanation")
+    async def explain_subject(
+        subject_id: str = Query(min_length=2, max_length=80),
+    ) -> dict[str, Any]:
+        return explain_signal_snapshot(service.subject_snapshot(subject_id))
 
     @router.get("/api/ambient/config")
     async def ambient_config() -> dict[str, Any]:
