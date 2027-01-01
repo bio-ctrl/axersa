@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate or optionally ingest a labeled 14-day Axersa synthetic dataset."""
+"""Generate and optionally ingest a labeled 14-day Axersa synthetic dataset."""
 from __future__ import annotations
 
 import argparse
@@ -32,27 +32,49 @@ def main() -> None:
     parser.add_argument(
         "--ingest",
         action="store_true",
-        help="POST generated records to a running local Axersa instance",
+        help="POST generated synthetic records to a running local Axersa instance",
     )
     parser.add_argument("--base-url", default="http://127.0.0.1:8765")
     args = parser.parse_args()
 
     dataset = generate_dataset(subject_id=args.subject_id, days=args.days, seed=args.seed)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(dataset, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(json.dumps(dataset, indent=2) + "\\n", encoding="utf-8")
 
     if args.ingest:
         total = 0
         for item in dataset["glucose_readings"]:
             post_json(args.base_url, "/api/metabolic/glucose", item)
-            total += 1
+            # Mirror the same synthetic observation into the original live signal engine.
+            legacy = {
+                "event_id": item["event_id"],
+                "subject_id": item["subject_id"],
+                "timestamp": item["timestamp"],
+                "glucose_mg_dl": item["glucose_mg_dl"],
+                "trend": item["trend_arrow"],
+            }
+            post_json(args.base_url, "/api/ingest/cgm/custom", legacy)
+            total += 2
         for item in dataset["biometric_summaries"]:
             post_json(args.base_url, "/api/metabolic/biometrics", item)
-            total += 1
+            stamp = item["summary_date"] + "T23:59:00+00:00"
+            wearable = {
+                "event_id": "sim-wear-" + item["subject_id"] + "-" + item["summary_date"],
+                "subject_id": item["subject_id"],
+                "timestamp": stamp,
+                "source": item["source"],
+                "hrv_ms": item["hrv_ms"],
+                "resting_heart_rate_bpm": item["resting_heart_rate_bpm"],
+                "sleep_minutes": item["sleep_minutes"],
+                "strain_score": item["strain_score"],
+            }
+            post_json(args.base_url, "/api/ingest/wearable", wearable)
+            total += 2
         for item in dataset["ambient_events"]:
             post_json(args.base_url, "/api/ambient/events", item)
             total += 1
-        print(f"Ingested {total} SYNTHETIC records into {args.base_url}.")
+        print(f"Ingested {total} SYNTHETIC records across context and live telemetry APIs.")
+        print("All generated records are synthetic and must not be represented as field or patient data.")
     else:
         print(
             f"Wrote {len(dataset['glucose_readings'])} glucose, "
