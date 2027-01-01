@@ -420,3 +420,13 @@ After the Axi delivery and its verification record were committed, GitHub Action
 - This confirms the full feature-branch tree as of the named head, including the appended Axi delivery evidence. It does not establish a live Muse model, live provider credentials/account access, clinical validity, or production readiness.
 
 The only remaining synchronization step for the founder's Codespace is to fetch and fast-forward the local checkout to `feat/ambient-context-score`. Remote PR #1 remains open and unmerged; `main` is unchanged.
+
+
+### Founder-reported Codespaces test run — 2027-01-01
+
+The founder reported the following terminal result while working on `feat/ambient-context-score`:
+
+- Command: `pytest -q` (the output shows the pytest warning-summary documentation footer).
+- Result: **71 passed, 1 warning in 2.82s**.
+- This is recorded as a developer-reported local run. The exact local HEAD SHA and warning details were not included in the terminal excerpt, so this entry does not attribute the result to a specific commit or characterize the warning.
+- Next verification steps: inspect the warning summary, run `node --check web/app.js`, run `python3 -m compileall -q axersa scripts`, and perform the FastAPI dashboard boot-smoke.
