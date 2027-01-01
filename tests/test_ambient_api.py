@@ -136,7 +136,7 @@ def test_remote_processing_opt_in_is_not_reported_as_used_when_no_key_exists(tmp
 
 def test_new_glucose_endpoint_updates_original_live_signal_snapshot(tmp_path):
     with make_client(tmp_path) as client:
-        stamp = datetime.now(timezone.utc)
+        stamp = datetime.now(timezone.utc) - timedelta(minutes=15)
         for index, value in enumerate((100, 110, 120)):
             response = client.post("/api/metabolic/glucose", json={
                 "event_id": f"new-glucose-{index:03d}",
