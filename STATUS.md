@@ -395,3 +395,16 @@ This run verifies software behavior for the branch code and CI routes. It does n
 - Added a mocked adapter test confirming that selected signal context is sent to the configured loopback model endpoint and that proxy environment variables are disabled.
 - GitHub Actions and combined commit status were queried for the latest branch head at this update. Both returned no run/status entries. **No CI pass is claimed for the Axi delivery yet.** The earlier 67-test result applies only to its separately named prior commit.
 - The Codespaces developer must pull the latest feature branch and run the compile, JavaScript syntax, pytest, and server smoke checks locally before treating this delivery as verified.
+
+
+### Axi companion CI verification — 2027-01-01
+
+GitHub Actions run [53197455821](https://github.com/bio-ctrl/axersa/actions/runs/53197455821), run number 63, completed successfully on feature-branch code commit `9deebbc117d81e0e8f7e190e72748297073b15be`.
+- Python application and scripts compilation: **passed**.
+- Dashboard JavaScript syntax check: **passed**.
+- Automated test suite: **71 passed, 1 warning**.
+- FastAPI boot-smoke and dashboard/ledger HTTP checks: **passed**.
+- The preceding run exposed a stale timestamp in the mocked companion-adapter test fixture; the fixture was corrected to use the current UTC timestamp and the full run then passed.
+- The CI run verifies software behavior for the named code commit. It does not verify a live Muse runtime, live Dexcom/Oura account access, clinical validity, production security, or medical-device readiness.
+
+The Axi UI and companion code remain on `feat/ambient-context-score`; PR #1 remains open and unmerged. `main` remains unchanged.
