@@ -328,7 +328,6 @@ class ProviderIntegrationService:
             target = by_day.setdefault(day, {})
             for source_field, target_field in (
                 ("average_hrv", "hrv_ms"),
-                ("lowest_heart_rate", "resting_heart_rate_bpm"),
                 ("total_sleep_duration", "sleep_minutes"),
             ):
                 value = row.get(source_field)
