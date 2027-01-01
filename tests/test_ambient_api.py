@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
@@ -113,3 +113,44 @@ def test_explanation_route_reports_rule_basis_and_trajectory_scope(tmp_path):
         assert body["observed_state"] == "GLUCOSE_RISING"
         assert "1.5 or greater" in body["drivers"][0]
         assert "not a medical assessment" in body["scope"]
+
+
+def test_remote_processing_opt_in_is_not_reported_as_used_when_no_key_exists(tmp_path):
+    with make_client(tmp_path) as client:
+        response = client.post("/api/ambient/events", json={
+            "subject_id": "subject-api",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "raw_text": "I went for a walk.",
+            "consent_confirmed": True,
+            "allow_external_processing": True,
+        })
+        assert response.status_code == 200
+        event = response.json()["event"]
+        assert event["external_processing_requested"] is True
+        assert event["external_processing"] is False
+        assert event["parser"] == "local_rules"
+        ledger = client.get("/api/ledger").json()["events"]
+        ambient_audit = next(item for item in ledger if item["event_type"] == "ambient.event.logged")
+        assert ambient_audit["payload"]["external_processing_used"] is False
+
+
+def test_new_glucose_endpoint_updates_original_live_signal_snapshot(tmp_path):
+    with make_client(tmp_path) as client:
+        stamp = datetime.now(timezone.utc)
+        for index, value in enumerate((100, 110, 120)):
+            response = client.post("/api/metabolic/glucose", json={
+                "event_id": f"new-glucose-{index:03d}",
+                "subject_id": "new-endpoint-subject",
+                "timestamp": (stamp + timedelta(minutes=index * 5)).isoformat(),
+                "glucose_mg_dl": value,
+                "source": "libre",
+            })
+            assert response.status_code == 200
+        state = client.get("/api/state").json()["subjects"][0]
+        assert state["subject_id"] == "new-endpoint-subject"
+        assert state["glucose"]["samples_2h"] == 3
+        explanation = client.get(
+            "/api/metabolic/explanation",
+            params={"subject_id": "new-endpoint-subject"},
+        ).json()
+        assert explanation["observed_state"] == "GLUCOSE_RISING"
