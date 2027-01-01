@@ -53,7 +53,10 @@ The context extension creates versioned tables alongside the existing audit ledg
 - `POST /api/ambient/events` — explicitly user-submitted text or an approved voice transcript. Storage requires `consent_confirmed: true`.
 - `GET /api/ambient/events?subject_id=<id>` — list a subject's recent context notes.
 - `GET /api/metabolic/score?subject_id=<id>&score_date=YYYY-MM-DD` — compute and persist a daily 0–100 context-coverage index.
+- `GET /api/metabolic/explanation?subject_id=<id>` — explain the configured descriptive state rule and expose the sample count, linear-extrapolation method, and residual-variation input.
 - `GET /api/ambient/config` — report parser mode and consent settings.
+
+**Explainability:** the dashboard's “Why this label” section explains the exact deterministic rule, observation count, and the inputs behind the existing linear extrapolation. It is explanatory provenance, not a new alarm or clinical forecast.
 
 **Score semantics:** the number is a data-completeness/context-coverage index, not a measure of metabolic health, glucose control, recovery, or readiness. Its four equally weighted components are glucose sample coverage, biometric-field coverage, logged context-category coverage, and time-window coverage. Physiological values are not scored as good or bad. The color labels are neutral/amber/blue to avoid implying clinical risk or health status.
 
