@@ -654,3 +654,28 @@ The document records:
 This follow-up supersedes the earlier pending-CI note for the dashboard simplification. The CI evidence verifies the tested software paths only; it does not establish interactive browser QA, live provider-account access, clinical validity, production security certification, or production readiness.
 
 **Repository state:** PR #1 remains open and unmerged. The verified changes and this append-only status entry are on `feat/ambient-context-score`; `main` remains unchanged. Pull the feature branch to receive the latest status-log commit in Codespaces.
+
+
+### Provider UX, design-system and security workflow — 2027-01-02
+
+**Implementation commit:** `e84d5a9c15679013e30f28837756360505ae6e5e`.
+
+**Application changes**
+- Restored the selected pseudonymous subject after a provider OAuth callback and clear the callback query from the address bar after the dashboard reads it.
+- Provider sync now displays API accepted/skipped counts and any source freshness note instead of a generic success message.
+- Apple HealthKit is explicitly labelled as requiring a native iOS app. The dashboard states that a browser cannot connect it and lists the missing signed app, permission, device-pairing and authenticated-upload requirements.
+- HealthKit glucose event IDs now derive from the stable HealthKit sample UUID so re-exporting the same sample does not generate a fresh random event ID.
+
+**Design system and tooling**
+- Added root `DESIGN.md` based on the actual current CSS tokens and components.
+- Added `docs/UI_UX_TOOLING.md` with a researched, selective tooling plan: UI UX Pro Max for design reasoning, Impeccable for the primary UI audit, Taste Skill for optional local visual review, React Bits for carefully selected components, and clear deferred/alternative roles for the other reviewed projects.
+- The tooling document records license and supply-chain review requirements. No external skill, component pack, telemetry-enabled installer, or runtime package was installed by this commit.
+
+**Provider and security documentation**
+- Updated `docs/PROVIDER_ACCESS_MATRIX.md` and added `docs/PROVIDER_RELEASE_GATES.md` to distinguish implemented Dexcom OAuth/mock testing from vendor approval/live verification, and HealthKit reader source from a complete native app/upload path.
+- Extended `docs/SECURITY_AND_DEPLOYMENT.md` with explicit single-admin/subject-isolation limits, secure mobile pairing requirements, design-agent supply-chain controls, synthetic-only visual review and remaining security release gates.
+- No HIPAA, production security, clinical validity, vendor approval, Apple signing or live provider connection claim is made.
+
+**Verification state:** GitHub Actions for this implementation commit: pending. Interactive browser QA and Xcode/device verification remain outstanding.
+
+**Boundaries:** Changes are on `feat/ambient-context-score` only. PR #1 remains open and unmerged; `main` is unchanged. No real user health data or provider credentials were used.
