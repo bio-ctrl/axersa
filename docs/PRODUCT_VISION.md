@@ -165,3 +165,26 @@ It is one trustworthy end-to-end experience:
 Then observe whether people actually find the experience useful. If they do, build on the evidence. If they do not, change the product.
 
 **Operating principle:** Think huge. Execute in focused steps. Verify everything. Earn the next expansion.
+
+
+## 11. AI strategy — Axi on top of the Axersa signal layer
+
+Axersa's AI direction is diabetes-first: make authorized, fragmented data easier to organize and explore with an assistant that is grounded in the person's own recorded information.
+
+The architecture deliberately separates responsibilities:
+
+1. **Signal foundation (deterministic):** validate incoming records, normalize units and timestamps, preserve source attribution, enforce consent and access rules, and calculate transparent descriptive summaries.
+2. **Context layer (inspectable):** organize glucose observations, wearable measurements, and user-submitted context into a coherent record while preserving gaps and uncertainty.
+3. **Axi (assistive AI):** help a person navigate the record, understand field names and descriptive summaries, locate source/timestamp information, and see what data is missing.
+
+AI must not become the source of truth for measurements or silently alter the underlying record. When information is missing, the product should say so. Explanations should be traceable to supplied observations and deterministic outputs; a model response is not clinical evidence.
+
+### Local model direction
+
+Axi is designed around a loopback-only, OpenAI-compatible local model interface. **Muse Glimmer 1.5** is a documented model target for compatible hardware. A deployment must detect and display its actual runtime/model state; the product must never imply that Muse is installed or connected merely because it is the intended target. Codespaces and other constrained environments may remain in offline mode. There is no silent hosted-model fallback.
+
+### Product promise
+
+The intended experience is not “AI tells a person what to do.” It is “AI helps a person understand and navigate the information they chose to connect.” Axi must remain informational and must not diagnose, classify a measurement as safe or unsafe, recommend food, exercise, medication, insulin, or treatment, perform emergency triage, or override a care plan. Any expansion beyond this scope requires separate clinical, regulatory, privacy, and safety review.
+
+This is a product and architecture direction. The local model is not claimed to be running in every environment, and the quality or clinical value of AI-generated output has not been clinically validated.
