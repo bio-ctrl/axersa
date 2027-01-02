@@ -170,6 +170,8 @@ a, button, input, textarea { transition: border-color .16s ease, background-colo
 }
 .ax-topbar-status.is-connected { border-color: rgba(131,208,200,.24); background: rgba(65,135,128,.12); color: #b8e6df; }
 .ax-topbar-pill svg { width: 12px; height: 12px; color: #85a0b5; }
+.ax-topbar-signout { min-height: 29px; padding-inline: 9px; color: #91a2b6; font-size: 8px; }
+.ax-topbar-signout svg { width: 12px; height: 12px; }
 .ax-runtime-dot { display: inline-block; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: #7b8798; }
 .ax-runtime-dot.is-online { background: #82d2c5; box-shadow: 0 0 0 3px rgba(130,210,197,.1), 0 0 13px rgba(130,210,197,.55); animation: ax-status-glow 2.4s ease-in-out infinite; }
 @keyframes ax-status-glow { 0%,100% { box-shadow: 0 0 0 3px rgba(130,210,197,.08), 0 0 8px rgba(130,210,197,.32); } 50% { box-shadow: 0 0 0 5px rgba(130,210,197,.04), 0 0 15px rgba(130,210,197,.55); } }
