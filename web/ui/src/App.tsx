@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity, Check, ChevronRight, CircleHelp, Database, FileText, HeartPulse,
-  Compass, LayoutDashboard, Link2, LogOut, Moon, RefreshCw, ShieldCheck, Sparkles, Target, Waves,
-  Wifi, WifiOff, X
+  Compass, LayoutDashboard, Link2, LogOut, Moon, ShieldCheck, Sparkles, Target, Waves
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
@@ -47,10 +45,9 @@ type TimelinePoint = { timestamp: string; value: number; source?: string };
 type Timeline = { glucose: TimelinePoint[]; hrv: TimelinePoint[]; projection?: { glucose_mg_dl: number }[] };
 type Provider = { id: string; name: string; type: string; configured: boolean; connected: boolean; access_note: string };
 type AmbientEvent = { event_id: string; category?: string; summary?: string; raw_text?: string; timestamp: string; needs_review?: boolean };
-type LedgerEvent = { id: number; event_type: string; subject_id?: string; source: string; recorded_at: string; event_hash?: string; payload?: Record<string, unknown> };
 type Score = { overall_score?: number; status_label?: string; status_color?: string; components?: Record<string, number>; score_basis?: string };
 type CompanionRuntime = { connected: boolean; model?: string | null; runtime?: string; detail?: string };
-type Section = "overview" | "mission" | "signals" | "axi" | "connections" | "journal" | "audit";
+type Section = "overview" | "mission" | "signals" | "axi" | "connections" | "journal";
 
 const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { value: "overview", label: "Overview", icon: LayoutDashboard },
@@ -58,8 +55,7 @@ const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[
   { value: "signals", label: "Signal history", icon: Waves },
   { value: "axi", label: "Axi companion", icon: Sparkles },
   { value: "connections", label: "Connections", icon: Link2 },
-  { value: "journal", label: "Journal", icon: FileText },
-  { value: "audit", label: "Audit trail", icon: ShieldCheck }
+  { value: "journal", label: "Journal", icon: FileText }
 ];
 
 function cookieValue(name: string) {
@@ -175,9 +171,6 @@ function TrendChart({ timeline }: { timeline: Timeline }) {
 export function App() {
   const [section, setSection] = useState<Section>("overview");
   const [snapshot, setSnapshot] = useState<{ subjects: Subject[] }>({ subjects: [] });
-  const [fleet, setFleet] = useState<{ subject_count?: number }>({});
-  const [ledger, setLedger] = useState<{ events: LedgerEvent[]; count?: number }>({ events: [] });
-  const [verification, setVerification] = useState<{ valid?: boolean; checked_events?: number; head_hash?: string }>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [subjectDraft, setSubjectDraft] = useState("");
   const [timeline, setTimeline] = useState<Timeline>({ glucose: [], hrv: [] });
@@ -186,10 +179,6 @@ export function App() {
   const [score, setScore] = useState<Score | null>(null);
   const [explanation, setExplanation] = useState<{ drivers?: string[]; trajectory?: { note?: string; method?: string } } | null>(null);
   const [runtime, setRuntime] = useState<CompanionRuntime>({ connected: false, detail: "Checking local model status." });
-  const [connection, setConnection] = useState("CONNECTING");
-  const [mode, setMode] = useState("LIVE INGEST");
-  const [demoEnabled, setDemoEnabled] = useState(false);
-  const [demoRunning, setDemoRunning] = useState(false);
   const [authEnabled, setAuthEnabled] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginPassword, setLoginPassword] = useState("");
@@ -207,16 +196,8 @@ export function App() {
   const [externalConsent, setExternalConsent] = useState(false);
 
   const refreshAll = useCallback(async () => {
-    const [nextSnapshot, nextFleet, nextLedger, nextVerification] = await Promise.all([
-      api<{ subjects: Subject[] }>("/api/state"),
-      api<{ subject_count?: number }>("/api/fleet"),
-      api<{ events: LedgerEvent[]; count?: number }>("/api/ledger?limit=50"),
-      api<{ valid?: boolean; checked_events?: number; head_hash?: string }>("/api/ledger/verify")
-    ]);
+    const nextSnapshot = await api<{ subjects: Subject[] }>("/api/state");
     setSnapshot(nextSnapshot);
-    setFleet(nextFleet);
-    setLedger(nextLedger);
-    setVerification(nextVerification);
     setSelected((current) => current && nextSnapshot.subjects?.some((item) => item.subject_id === current)
       ? current : (nextSnapshot.subjects?.[0]?.subject_id || current));
     setRevision((value) => value + 1);
@@ -233,22 +214,15 @@ export function App() {
           const response = await fetch("/api/auth/me", { credentials: "same-origin" });
           if (!response.ok) {
             setLoginOpen(true);
-            setConnection("AUTH REQUIRED");
             return;
           }
         }
-        const [config, localRuntime] = await Promise.all([
-          api<{ demo_enabled: boolean; mode: string }>("/api/config"),
-          api<CompanionRuntime>("/api/companion/status")
-        ]);
+        const localRuntime = await api<CompanionRuntime>("/api/companion/status");
         if (cancelled) return;
-        setDemoEnabled(config.demo_enabled);
-        setMode(config.mode);
         setRuntime(localRuntime);
         await refreshAll();
       } catch (error) {
         if (!cancelled) {
-          setConnection("OFFLINE");
           setNotice(error instanceof Error ? error.message : "Axersa could not load its initial state.");
         }
       }
@@ -296,11 +270,10 @@ export function App() {
       if (closed) return;
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       socket = new WebSocket(`${protocol}//${window.location.host}/ws/live`);
-      socket.onopen = () => { setConnection("CONNECTED"); attempts = 0; };
-      socket.onmessage = () => { void refreshAll().catch(() => setConnection("RECONNECTING")); };
+      socket.onopen = () => { attempts = 0; };
+      socket.onmessage = () => { void refreshAll().catch(() => undefined); };
       socket.onclose = () => {
         if (closed) return;
-        setConnection("RECONNECTING");
         const delay = Math.min(8000, 1200 * (2 ** attempts));
         attempts += 1;
         retryTimer = window.setTimeout(connect, delay);
@@ -322,19 +295,6 @@ export function App() {
   const glucose = current?.glucose || {};
   const wearable = current?.wearable || {};
 
-  async function toggleDemo() {
-    if (!demoEnabled) return;
-    setBusy("demo");
-    setNotice("");
-    try {
-      const result = await api<{ mode: string; running: boolean }>(demoRunning ? "/api/demo/stop" : "/api/demo/start", { method: "POST" });
-      setDemoRunning(result.running);
-      setMode(result.mode);
-      await refreshAll();
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Demo control failed.");
-    } finally { setBusy(""); }
-  }
   async function login() {
     setLoginError("");
     setBusy("login");
@@ -346,12 +306,7 @@ export function App() {
       });
       setLoginOpen(false);
       setLoginPassword("");
-      const [config, localRuntime] = await Promise.all([
-        api<{ demo_enabled: boolean; mode: string }>("/api/config"),
-        api<CompanionRuntime>("/api/companion/status")
-      ]);
-      setDemoEnabled(config.demo_enabled);
-      setMode(config.mode);
+      const localRuntime = await api<CompanionRuntime>("/api/companion/status");
       setRuntime(localRuntime);
       await refreshAll();
     } catch (error) {
@@ -365,7 +320,6 @@ export function App() {
       setLoginPassword("");
       setLoginError("");
       setLoginOpen(true);
-      setConnection("AUTH REQUIRED");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Sign out failed.");
     } finally { setBusy(""); }
@@ -373,7 +327,7 @@ export function App() {
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = chatInput.trim();
-    if (!message || !selected || chatBusy) return;
+    if (!message || !selected || !runtime.connected || chatBusy) return;
     setChatInput("");
     setChatMessages((items) => [...items, { role: "user", content: message }]);
     setChatBusy(true);
@@ -452,7 +406,7 @@ export function App() {
 
   const sectionTitles: Record<Section, string> = {
     overview: "Overview", mission: "Our mission", signals: "Signal history",
-    axi: "Axi companion", connections: "Connections", journal: "Journal", audit: "Audit trail"
+    axi: "Axi companion", connections: "Connections", journal: "Journal"
   };
 
   return (
@@ -491,6 +445,7 @@ export function App() {
               <div className="flex items-center gap-2 text-xs font-semibold"><ShieldCheck className="size-4 text-primary" /> Private by design</div>
               <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Provider credentials stay server-side. Local inference has no hosted fallback.</p>
             </div>
+            {authEnabled && <Button size="sm" variant="ghost" className="mt-3 w-full justify-start" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
             <p className="mt-3 px-2 text-[10px] leading-4 text-muted-foreground group-data-[collapsed=true]/sidebar:hidden">
               More context. Less fragmentation.
             </p>
@@ -506,16 +461,6 @@ export function App() {
                 <p className="truncate text-sm font-semibold">{sectionTitles[section]}</p>
                 <p className="hidden text-[11px] text-muted-foreground sm:block">Personal signal workspace</p>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant={connection === "CONNECTED" ? "success" : "secondary"} className="gap-1.5 px-2.5 py-1">
-                {connection === "CONNECTED" ? <Wifi className="size-3" /> : <WifiOff className="size-3" />}
-                {connection}
-              </Badge>
-              <Badge variant="outline" className="hidden sm:inline-flex">{mode}</Badge>
-              <Button size="sm" variant="outline" onClick={() => void refreshAll()} disabled={busy !== ""}><RefreshCw className="size-3.5" /> Refresh</Button>
-              {authEnabled && <Button size="sm" variant="ghost" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
-              {demoEnabled && <Button size="sm" onClick={() => void toggleDemo()} disabled={busy !== ""}>{busy === "demo" ? "Working…" : demoRunning ? <><X className="size-3.5" /> Stop demo</> : <><Activity className="size-3.5" /> Start demo</>}</Button>}
             </div>
           </header>
 
@@ -552,7 +497,7 @@ export function App() {
                 {!current && (
                   <Alert variant="info" className="mb-5 flex items-start gap-2">
                     <CircleHelp className="mt-0.5 size-4 shrink-0" />
-                    <div><p className="font-medium">Your workspace is ready</p><p className="mt-1 text-xs">No signal record is selected. Start the clearly labeled synthetic demo or select a subject ID when one exists.</p></div>
+                    <div><p className="font-medium">Your workspace is ready</p><p className="mt-1 text-xs">Connect a supported source or select a subject ID to begin organizing observations.</p></div>
                   </Alert>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -579,8 +524,8 @@ export function App() {
                       </CardContent>
                     </Card>
                     <Card>
-                      <CardHeader className="pb-3"><div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><CardTitle>Axi</CardTitle><Badge variant={runtime.connected ? "success" : "secondary"} className="ml-auto">{runtime.connected ? "LOCAL MODEL" : "OFFLINE"}</Badge></div><CardDescription>Your informational data companion</CardDescription></CardHeader>
-                      <CardContent><p className="text-xs leading-5 text-muted-foreground">{runtime.connected ? `Connected to ${runtime.model || "local runtime"}.` : "The local model is not connected. There is no cloud fallback."}</p><Button size="sm" variant="outline" className="mt-3" onClick={() => setSection("axi")}>Open Axi <ChevronRight className="size-3.5" /></Button></CardContent>
+                      <CardHeader className="pb-3"><div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><CardTitle>Axi</CardTitle></div><CardDescription>Your informational data companion</CardDescription></CardHeader>
+                      <CardContent><p className="text-xs leading-5 text-muted-foreground">Explore your recorded sources, timestamps, and descriptive trends in one conversation.</p></CardContent>
                     </Card>
                   </div>
                 </div>
@@ -740,7 +685,7 @@ export function App() {
                 <PageTitle eyebrow="AXERSA COMPANION" title="Meet Axi." description="Ask about recorded fields, data sources, timestamps, and missing information. Axi is an informational companion, not a care decision tool." />
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.75fr)]">
                   <Card>
-                    <CardHeader className="border-b"><div className="flex items-center justify-between gap-3"><div><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Axi conversation</CardTitle><CardDescription className="mt-1">Session-only conversation · not stored in the ledger</CardDescription></div><Badge variant={runtime.connected ? "success" : "secondary"}>{runtime.connected ? "LOCAL MODEL ONLINE" : "LOCAL MODEL OFFLINE"}</Badge></div></CardHeader>
+                    <CardHeader className="border-b"><div><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Axi conversation</CardTitle><CardDescription className="mt-1">Private to this session · not saved</CardDescription></div></CardHeader>
                     <CardContent className="p-0">
                       <div className="flex min-h-[330px] max-h-[470px] flex-col gap-3 overflow-y-auto bg-muted/30 p-4 sm:p-6" aria-live="polite">
                         {chatMessages.map((item, index) => <div key={index} className={cx("flex max-w-[88%] gap-2.5", item.role === "user" && "ml-auto flex-row-reverse")}>
@@ -750,21 +695,19 @@ export function App() {
                         {chatBusy && <div className="text-xs text-muted-foreground">Axi is preparing a response…</div>}
                       </div>
                       <form onSubmit={(event) => void sendMessage(event)} className="flex gap-2 border-t p-3 sm:p-4">
-                        <Input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={2000} placeholder="Ask about your recorded signals…" disabled={!selected || chatBusy} />
-                        <Button type="submit" disabled={!selected || !chatInput.trim() || chatBusy}>Send <ChevronRight className="size-4" /></Button>
+                        <Input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={2000} placeholder={runtime.connected ? "Ask about your recorded signals…" : "Axi is not available yet"} disabled={!selected || !runtime.connected || chatBusy} />
+                        <Button type="submit" disabled={!selected || !runtime.connected || !chatInput.trim() || chatBusy}>Send <ChevronRight className="size-4" /></Button>
                       </form>
+                      {!runtime.connected && <p className="px-4 pb-4 text-xs leading-5 text-muted-foreground">Axi becomes available when a local model is connected. No cloud fallback is used.</p>}
                     </CardContent>
                   </Card>
                   <div className="space-y-4">
-                    <Card><CardHeader><CardTitle>Runtime status</CardTitle><CardDescription>Local inference only</CardDescription></CardHeader><CardContent>
-                      <div className="flex items-center gap-2">{runtime.connected ? <Badge variant="success">Connected</Badge> : <Badge variant="secondary">Not connected</Badge>}<span className="text-xs text-muted-foreground">{runtime.model || "No model detected"}</span></div>
-                      <p className="mt-3 text-xs leading-5 text-muted-foreground">{runtime.detail || "A local model server has not been detected."}</p>
-                      <p className="mt-3 text-xs font-medium">No hosted-model fallback is enabled.</p>
+                    <Card><CardHeader><CardTitle>What Axi can help explain</CardTitle><CardDescription>Information already present in your record</CardDescription></CardHeader><CardContent className="space-y-3 text-xs leading-5 text-muted-foreground">
+                      <p><span className="font-medium text-foreground">Recorded signals.</span> Summarize the measurements and observations that were actually received.</p>
+                      <p><span className="font-medium text-foreground">Sources and timing.</span> Identify where information came from and when it was recorded.</p>
+                      <p><span className="font-medium text-foreground">Missing context.</span> Point out gaps or incomplete fields without guessing what happened.</p>
                     </CardContent></Card>
-                    <Card><CardHeader><CardTitle>Suggested prompts</CardTitle><CardDescription>Questions about the record</CardDescription></CardHeader><CardContent className="flex flex-col gap-2">
-                      {["Summarize my latest recorded signals.", "Which sources appear in this record?", "What information is missing?"].map((prompt) => <Button key={prompt} variant="outline" className="h-auto justify-start whitespace-normal py-2.5 text-left text-xs" onClick={() => setChatInput(prompt)}>{prompt}</Button>)}
-                    </CardContent></Card>
-                    <Alert variant="info">Axi cannot diagnose, interpret readings as safe or unsafe, recommend food, exercise, medication or insulin changes, or perform emergency triage.</Alert>
+                    <Alert variant="info">Axi is informational only. It does not diagnose, interpret readings as safe or unsafe, recommend food, exercise, medication or insulin changes, or perform emergency triage.</Alert>
                   </div>
                 </div>
               </TabsContent>
@@ -814,25 +757,6 @@ export function App() {
                 <Alert variant="info" className="mt-4">Voice capture is available in the classic dashboard. Browser speech recognition may process audio outside Axersa; always review transcripts before saving.</Alert>
               </TabsContent>
 
-              <TabsContent value="audit">
-                <PageTitle eyebrow="VERIFIABLE RECORD" title="Audit trail" description="Inspect the append-only event ledger and its current hash-chain verification status." action={<Button size="sm" variant="outline" onClick={() => void refreshAll()}><RefreshCw className="size-3.5" /> Recheck ledger</Button>} />
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <MetricCard label="Ledger events" value={String(verification.checked_events ?? ledger.events.length)} unit="events" caption="Events checked by verifier" icon={Database} />
-                  <MetricCard label="Chain integrity" value={verification.valid ? "Valid" : "Pending"} unit="" caption={verification.valid ? "Hash chain verified" : "Verification unavailable or failed"} icon={ShieldCheck} accent={verification.valid ? "green" : "amber"} />
-                  <MetricCard label="Subject records" value={String(fleet.subject_count ?? snapshot.subjects.length)} unit="records" caption="Pseudonymous subject IDs" icon={Activity} accent="violet" />
-                </div>
-                <Card className="mt-4"><CardHeader className="flex-row items-center justify-between space-y-0"><div><CardTitle>Ledger events</CardTitle><CardDescription className="mt-1">Most recent 50 events</CardDescription></div><Badge variant={verification.valid ? "success" : "warning"}>{verification.valid ? "CHAIN VERIFIED" : "CHECK STATUS"}</Badge></CardHeader>
-                  <CardContent>
-                    <Table>
-                      <TableHeader><TableRow><TableHead>Event</TableHead><TableHead>Subject</TableHead><TableHead>Source</TableHead><TableHead>Recorded</TableHead><TableHead>Hash</TableHead></TableRow></TableHeader>
-                      <TableBody>{ledger.events.slice().reverse().map((event) => <TableRow key={event.id}><TableCell className="font-mono text-xs">#{event.id} · {event.event_type}</TableCell><TableCell className="font-mono text-xs">{event.subject_id || "—"}</TableCell><TableCell><Badge variant="outline">{event.source}</Badge></TableCell><TableCell className="whitespace-nowrap text-xs text-muted-foreground">{when(event.recorded_at)}</TableCell><TableCell className="font-mono text-xs">{event.event_hash ? event.event_hash.slice(0, 12) + "…" : "—"}</TableCell></TableRow>)}
-                        {!ledger.events.length && <TableRow><TableCell colSpan={5} className="h-24 text-center text-muted-foreground">No events recorded yet.</TableCell></TableRow>}
-                      </TableBody>
-                    </Table>
-                    <div className="mt-4 break-all border-t pt-3 text-[10px] text-muted-foreground"><span className="font-semibold text-foreground">Chain head:</span> {verification.head_hash || "GENESIS"}</div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
             </Tabs>
 
             <footer className="mt-8 flex flex-col gap-2 border-t pt-4 text-[10px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
