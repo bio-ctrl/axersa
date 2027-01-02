@@ -568,17 +568,17 @@ export function App() {
                         <div className="signal-support-item">
                           <span className="signal-support-label">Heart rate variability</span>
                           <span className="signal-support-value tabular-nums">{fmt(wearable.hrv_ms, 1)} <small>ms</small></span>
-                          <span className="signal-support-source">{sourceLabel(latestHrvPoint?.source || wearable.source)}</span>
+                          <span className="signal-support-source">{sourceLabel(latestHrvPoint?.source || wearable.source)} · {ageLabel(latestHrvPoint?.timestamp)}</span>
                         </div>
                         <div className="signal-support-item">
                           <span className="signal-support-label">Heart rate</span>
                           <span className="signal-support-value tabular-nums">{fmt(wearable.heart_rate_bpm)} <small>bpm</small></span>
-                          <span className="signal-support-source">{sourceLabel(wearable.source)}</span>
+                          <span className="signal-support-source">{sourceLabel(wearable.source)} · SNAPSHOT {ageLabel(current.updated_at)}</span>
                         </div>
                         <div className="signal-support-item">
                           <span className="signal-support-label">Sleep duration</span>
                           <span className="signal-support-value tabular-nums">{fmt(wearable.sleep_minutes)} <small>min</small></span>
-                          <span className="signal-support-source">{sourceLabel(wearable.source)}</span>
+                          <span className="signal-support-source">{sourceLabel(wearable.source)} · SNAPSHOT {ageLabel(current.updated_at)}</span>
                         </div>
                       </div>
                     </section>
