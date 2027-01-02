@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity, ArrowUpRight, ChevronRight, FileText,
   LayoutDashboard, Link2, LogOut, Sparkles, Target, Waves
@@ -43,6 +43,37 @@ type AmbientEvent = { event_id: string; category?: string; summary?: string; raw
 type Score = { overall_score?: number; status_label?: string; status_color?: string; components?: Record<string, number>; score_basis?: string };
 type CompanionRuntime = { connected: boolean; model?: string | null; runtime?: string; detail?: string };
 type Section = "overview" | "mission" | "signals" | "axi" | "connections" | "journal";
+
+const journeySteps = [
+  {
+    label: "Connect",
+    heading: "Start with the sources you already use.",
+    description: "Choose which authorized sources to connect. Axersa keeps connection status visible and never treats a configured provider as a live connection.",
+    action: "Connect a source",
+    section: "connections" as Section
+  },
+  {
+    label: "Organize",
+    heading: "Bring every observation into one record.",
+    description: "Normalize the data while preserving its original timestamp, unit, and source. Missing information stays missing instead of being filled with guesses.",
+    action: "Explore signal history",
+    section: "signals" as Section
+  },
+  {
+    label: "Add context",
+    heading: "Keep the context you choose beside the data.",
+    description: "Add a note when it matters. Decide separately whether it stays in your Axersa instance or can be sent to an external parser.",
+    action: "Add personal context",
+    section: "journal" as Section
+  },
+  {
+    label: "Explore",
+    heading: "Ask Axi what is in the record.",
+    description: "Explore sources, units, timestamps, and missing fields with the local companion. Axi does not make treatment or clinical decisions.",
+    action: "Open Axi",
+    section: "axi" as Section
+  }
+];
 
 const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { value: "overview", label: "Workspace", icon: LayoutDashboard },
@@ -100,6 +131,34 @@ function displayState(value?: string) {
 }
 function cx(...values: (string | undefined | false)[]) {
   return values.filter(Boolean).join(" ");
+}
+
+function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.12, rootMargin: "0px 0px -36px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className={cx("ax-reveal", visible && "is-visible", className)} style={{ transitionDelay: delay + "ms" }}>
+      {children}
+    </div>
+  );
 }
 
 function SignalTooltip({ active, payload, unit, digits = 0 }: {
@@ -225,6 +284,7 @@ function WearableTrendChart({ timeline }: { timeline: Timeline }) {
 
 export function App() {
   const [section, setSection] = useState<Section>("overview");
+  const [journeyStep, setJourneyStep] = useState(0);
   const [snapshot, setSnapshot] = useState<{ subjects: Subject[] }>({ subjects: [] });
   const [selected, setSelected] = useState<string | null>(null);
   const [subjectDraft, setSubjectDraft] = useState("");
@@ -537,20 +597,57 @@ export function App() {
                 <div className="ax-overview-layout">
                   <div className="ax-data-canvas">
                     <div className="ax-dashboard-heading">
-                      <div>
-                        <p className="ax-dashboard-eyebrow">THE SIGNAL LAYER FOR METABOLIC HEALTH</p>
-                        <h1>Every signal.<br /><span>One connected picture.</span></h1>
-                        <p>Glucose, wearable observations, and the context you choose to add—together in one clear record, with the source and timestamp behind every signal.</p>
+                      <Reveal className="ax-hero-copy">
+                        <p className="ax-dashboard-eyebrow">DIABETES-FIRST SIGNAL INTELLIGENCE</p>
+                        <h1>Your health data.<br /><span>Finally in context.</span></h1>
+                        <p>Bring glucose observations, wearable signals, and the context you choose to add into one clear, source-attributed record.</p>
                         <div className="ax-hero-actions">
-                          <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect a source <Link2 className="size-3.5" /></Button>
-                          <Button variant="outline" size="sm" onClick={() => setSection("signals")}>Explore signal history <ArrowUpRight className="size-3.5" /></Button>
+                          <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect your sources <Link2 className="size-3.5" /></Button>
+                          <Button variant="outline" size="sm" onClick={() => document.getElementById("ax-how-it-works")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See how it works <ArrowUpRight className="size-3.5" /></Button>
                         </div>
-                      </div>
-                      <div className="ax-hero-aside">
-                        <span>BUILT AROUND YOUR RECORD</span>
-                        <strong>Observe. Organize. Understand.</strong>
-                        <p>Keep the raw observation, original source, unit, timestamp, and context together.</p>
-                      </div>
+                        <div className="ax-hero-footnote"><span className="ax-hero-footnote-dot" /> YOUR DATA. YOUR SOURCES. YOUR CONTEXT.</div>
+                      </Reveal>
+                      <Reveal className="ax-hero-art-wrap" delay={130}>
+                        <div className="ax-hero-art" aria-label="Abstract illustration of signals converging into one timeline">
+                          <div className="ax-hero-art-top">
+                            <span>THE AXERSA SIGNAL FIELD</span>
+                            <span className="ax-hero-live"><i /> ONE CONNECTED RECORD</span>
+                          </div>
+                          <div className="ax-hero-art-stage">
+                            <div className="ax-orbit ax-orbit-one" />
+                            <div className="ax-orbit ax-orbit-two" />
+                            <div className="ax-orbit ax-orbit-three" />
+                            <svg className="ax-hero-signal-svg" viewBox="0 0 620 330" role="img" aria-label="Abstract flowing signal paths">
+                              <defs>
+                                <linearGradient id="ax-signal-main" x1="0" y1="0" x2="1" y2="0">
+                                  <stop offset="0%" stopColor="#8ab8a0" />
+                                  <stop offset="52%" stopColor="#2b7e69" />
+                                  <stop offset="100%" stopColor="#b6c8a2" />
+                                </linearGradient>
+                                <linearGradient id="ax-signal-soft" x1="0" y1="0" x2="1" y2="0">
+                                  <stop offset="0%" stopColor="#b6cdbd" stopOpacity=".06" />
+                                  <stop offset="50%" stopColor="#8fc1a4" stopOpacity=".62" />
+                                  <stop offset="100%" stopColor="#e3d7b7" stopOpacity=".08" />
+                                </linearGradient>
+                              </defs>
+                              <path className="ax-signal-path ax-signal-path-back" d="M-20 178 C55 178 50 78 132 78 S215 247 300 184 S404 58 485 123 S560 235 645 166" />
+                              <path className="ax-signal-path ax-signal-path-soft" d="M-20 218 C60 218 83 128 145 134 S230 270 314 212 S410 98 484 154 S560 265 645 208" />
+                              <path className="ax-signal-path ax-signal-path-main" d="M-20 192 C62 192 82 108 145 108 S230 230 308 170 S400 72 475 138 S566 226 645 182" />
+                              <circle className="ax-signal-node ax-signal-node-one" cx="145" cy="108" r="7" />
+                              <circle className="ax-signal-node ax-signal-node-two" cx="308" cy="170" r="8" />
+                              <circle className="ax-signal-node ax-signal-node-three" cx="475" cy="138" r="7" />
+                              <circle className="ax-signal-node-halo" cx="308" cy="170" r="20" />
+                            </svg>
+                            <div className="ax-signal-tag ax-signal-tag-one"><i /> GLUCOSE</div>
+                            <div className="ax-signal-tag ax-signal-tag-two"><i /> WEARABLES</div>
+                            <div className="ax-signal-tag ax-signal-tag-three"><i /> CONTEXT</div>
+                            <div className="ax-signal-core"><span>A</span><small>AXERSA</small></div>
+                          </div>
+                          <div className="ax-hero-art-bottom">
+                            <span>OBSERVATIONS</span><b>+</b><span>PROVENANCE</span><b>+</b><span>CONTEXT</span>
+                          </div>
+                        </div>
+                      </Reveal>
                     </div>
                     <div className="ax-proof-strip" aria-label="Current record overview">
                       <div>
@@ -569,7 +666,105 @@ export function App() {
                         <small>{runtime.connected ? (runtime.model || "Local runtime connected") : "No hosted fallback"}</small>
                       </div>
                     </div>
-                    {notice && <Alert variant="info" className="mb-5">{notice}</Alert>}
+                    <Reveal className="ax-source-band">
+                      <div className="ax-source-band-copy">
+                        <span>YOUR CONNECTED ECOSYSTEM</span>
+                        <strong>One view. Your chosen sources.</strong>
+                      </div>
+                      <div className="ax-source-band-list">
+                        {providers.length ? providers.map((provider) => (
+                          <span className={cx("ax-source-pill", provider.connected && "is-connected")} key={provider.id}>
+                            <i />{provider.name}
+                            <small>{provider.connected ? "Connected" : provider.configured ? "Ready to authorize" : provider.type === "native_ios_bridge" ? "iOS app required" : "Setup required"}</small>
+                          </span>
+                        )) : (
+                          <span className="ax-source-empty">Available source connections appear here after a record is selected.</span>
+                        )}
+                      </div>
+                      <button type="button" onClick={() => setSection("connections")}>View sources <ArrowUpRight /></button>
+                    </Reveal>
+
+                    <Reveal className="ax-how-section" delay={80}>
+                      <div className="ax-section-heading">
+                        <span>HOW AXERSA WORKS</span>
+                        <h2>Four steps.<br /><em>One connected record.</em></h2>
+                        <p>From authorized data sources to a clearer view of the information behind each observation.</p>
+                      </div>
+                      <div className="ax-how-tabs" role="tablist" aria-label="How Axersa works">
+                        {journeySteps.map((step, index) => (
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={journeyStep === index}
+                            className={cx("ax-how-tab", journeyStep === index && "is-active")}
+                            key={step.label}
+                            onClick={() => setJourneyStep(index)}
+                          >
+                            <span>0{index + 1}</span><strong>{step.label}</strong>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="ax-how-stage" key={journeyStep}>
+                        <div className="ax-how-stage-copy">
+                          <span className="ax-how-step-number">0{journeyStep + 1} / 04</span>
+                          <h3>{journeySteps[journeyStep].heading}</h3>
+                          <p>{journeySteps[journeyStep].description}</p>
+                          <Button variant="outline" size="sm" onClick={() => setSection(journeySteps[journeyStep].section)}>
+                            {journeySteps[journeyStep].action}<ArrowUpRight className="size-3.5" />
+                          </Button>
+                        </div>
+                        <div className={cx("ax-how-demo", "step-" + journeyStep)}>
+                          {journeyStep === 0 && (
+                            <div className="ax-demo-source-list">
+                              <div className="ax-demo-title"><span>AUTHORIZED SOURCE STATUS</span><b>{providers.filter((provider) => provider.connected).length} connected</b></div>
+                              {providers.length ? providers.slice(0, 4).map((provider) => (
+                                <div className="ax-demo-source" key={provider.id}>
+                                  <span className="ax-demo-source-icon"><Link2 /></span>
+                                  <strong>{provider.name}</strong>
+                                  <small>{provider.connected ? "Connected" : provider.configured ? "Authorization available" : provider.type === "native_ios_bridge" ? "Native iOS required" : "Setup required"}</small>
+                                  <i className={provider.connected ? "is-connected" : ""} />
+                                </div>
+                              )) : <p className="ax-demo-empty">No source connections are loaded for this record yet.</p>}
+                            </div>
+                          )}
+                          {journeyStep === 1 && (
+                            <div className="ax-demo-normalize">
+                              <div className="ax-demo-title"><span>OBSERVATIONS IN THIS RECORD</span><b>Source + unit + timestamp</b></div>
+                              <div className="ax-demo-metric-row">
+                                <div><span>GLUCOSE</span><strong>{timeline.glucose.length.toLocaleString()}</strong><small>Recorded samples</small></div>
+                                <div><span>HRV</span><strong>{timeline.hrv.length.toLocaleString()}</strong><small>Recorded samples</small></div>
+                              </div>
+                              <div className="ax-demo-provenance">
+                                <span>GLUCOSE SOURCE</span><strong>{sourceLabel(latestGlucosePoint?.source || glucose.source)}</strong>
+                                <span>LAST OBSERVATION</span><strong>{latestGlucosePoint ? when(latestGlucosePoint.timestamp) : "Timestamp unavailable"}</strong>
+                              </div>
+                              <div className="ax-demo-timeline-line"><i /><i /><i /><i /><i /><i /><i /></div>
+                            </div>
+                          )}
+                          {journeyStep === 2 && (
+                            <div className="ax-demo-context">
+                              <div className="ax-demo-title"><span>PERSONAL CONTEXT</span><b>{ambientEvents.length} recorded notes</b></div>
+                              {ambientEvents.length ? ambientEvents.slice(0, 3).map((event) => (
+                                <div className="ax-demo-context-item" key={event.event_id}>
+                                  <time>{when(event.timestamp)}</time><strong>{event.category || "Context"}</strong>
+                                  <p>{event.summary || event.raw_text}</p>
+                                </div>
+                              )) : <p className="ax-demo-empty">Your context stays optional. Add a note when you choose, with a separate decision for external processing.</p>}
+                            </div>
+                          )}
+                          {journeyStep === 3 && (
+                            <div className="ax-demo-axi">
+                              <div className="ax-demo-axi-head"><span className="ax-axi-avatar">A<span>.</span></span><div><b>Axi</b><small>{runtime.connected ? "Local model available" : "Local model offline"}</small></div><span className={cx("ax-runtime-dot", runtime.connected && "is-online")} /></div>
+                              <div className="ax-demo-axi-message">What is recorded in this view?</div>
+                              <div className="ax-demo-axi-answer">{chatMessages[0]?.content || "Explore sources, timestamps, units, and fields that may be missing from this record."}</div>
+                              <div className="ax-demo-axi-foot">{runtime.connected ? (runtime.model || "Loopback inference") : "No hosted fallback · session-only conversation"}</div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Reveal>
+
+                    {notice && <Alert variant="info" className="mb-5">
                     {!current && (
                       <div className="record-empty">
                         <p className="record-empty-title">No subject selected</p>
@@ -702,6 +897,17 @@ export function App() {
                     <p className="ax-axi-disclaimer">Session only · not saved to the record</p>
                   </aside>
                 </div>
+                <Reveal className="ax-final-cta">
+                  <div>
+                    <span>THE SIGNAL LAYER FOR CONNECTED HEALTH</span>
+                    <h2>Start with your data.<br /><em>See the whole picture.</em></h2>
+                    <p>Connect an authorized source and begin building a record that keeps observations, provenance, and your own context together.</p>
+                  </div>
+                  <div className="ax-final-cta-actions">
+                    <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect a source <ArrowUpRight className="size-3.5" /></Button>
+                    <p>Axersa is an engineering prototype. Provider access, clinical validity, and production security are not claimed as complete.</p>
+                  </div>
+                </Reveal>
               </TabsContent>
 
               <TabsContent value="mission">
