@@ -638,3 +638,19 @@ The document records:
 - Interactive browser/responsive QA and live provider-account verification remain outstanding.
 
 **Boundaries:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged. The local Codespaces checkout must pull the new remote commit before it contains this UI update.
+
+
+### Dashboard simplification CI verification — 2027-01-02
+
+**Verified feature-branch head:** `e3ac6455d6c292f6faf2efffe6c4d7f645f3efdb` — `Log consumer dashboard simplification`.
+
+**GitHub Actions evidence:**
+- Push run [53226747055](https://github.com/bio-ctrl/axersa/actions/runs/53226747055), run 123: **success**.
+- Pull-request run [53226751862](https://github.com/bio-ctrl/axersa/actions/runs/53226751862), run 124: **success**.
+- Both runs completed both `pytest` and `boot-smoke` jobs successfully.
+- The `pytest` job passed the React/Vite production build, Python compilation, JavaScript syntax check, and automated test-suite step.
+- The `boot-smoke` job passed the React build, runtime installation, server startup, and HTTP route verification.
+
+This follow-up supersedes the earlier pending-CI note for the dashboard simplification. The CI evidence verifies the tested software paths only; it does not establish interactive browser QA, live provider-account access, clinical validity, production security certification, or production readiness.
+
+**Repository state:** PR #1 remains open and unmerged. The verified changes and this append-only status entry are on `feat/ambient-context-score`; `main` remains unchanged. Pull the feature branch to receive the latest status-log commit in Codespaces.
