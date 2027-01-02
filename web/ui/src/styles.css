@@ -965,3 +965,16 @@ input:focus, textarea:focus { border-color: #7dbdb2; box-shadow: 0 0 0 3px rgba(
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* Commercial vision cards — product, platform, and enterprise path */
+.ax-commercial-panel > [data-slot="card-header"] { padding-bottom: 16px; }
+.ax-commercial-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.ax-commercial-card { min-width: 0; padding: 18px 17px; border: 1px solid #ededf1; border-radius: 18px; background: #fafafd; }
+.ax-commercial-card > span { color: #147d73; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+.ax-commercial-card h3 { margin-top: 12px; color: #25252a; font-family: var(--font-display); font-size: 17px; font-weight: 780; line-height: 1.2; letter-spacing: -.04em; }
+.ax-commercial-card p { margin-top: 8px; color: #66666e; font-size: 12px; line-height: 1.65; }
+@media (max-width: 760px) {
+  .ax-commercial-grid { grid-template-columns: minmax(0,1fr); }
+  .ax-commercial-card { padding: 16px; }
+}
