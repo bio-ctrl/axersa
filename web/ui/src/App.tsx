@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity, ArrowUpRight, ChevronRight, FileText,
   LayoutDashboard, Link2, LogOut, Sparkles, Target, Waves
@@ -309,6 +309,13 @@ export function App() {
   const [journalNote, setJournalNote] = useState("");
   const [journalConsent, setJournalConsent] = useState(false);
   const [externalConsent, setExternalConsent] = useState(false);
+
+  // Tabs replace the active page in place. Reset the viewport after each
+  // section transition so a CTA never opens the new workflow at the old page's
+  // previous scroll offset (which can otherwise clamp to the new page bottom).
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [section]);
 
   const refreshAll = useCallback(async () => {
     const nextSnapshot = await api<{ subjects: Subject[] }>("/api/state");
