@@ -1202,3 +1202,41 @@ The fundraising thesis was sharpened to match the founder's explicit ambition:
 - The new provider route test file and documentation changes require fresh CI; **no post-change CI pass is claimed here**.
 - No live provider verification, real-user pilot, clinical study, institutional contact, partnership, external deployment, public developer API, company incorporation, or investment has been completed or claimed.
 - PR #1 remains open and unmerged. `main` remains unchanged.
+
+
+## Dual-route company strategy and website positioning — 2027-01-01
+
+**Strategic decision**
+- Axersa is pursuing **Option A (consumer product) and Option B (platform infrastructure) as one company and one technical foundation**.
+- Current wedge remains diabetes: help individuals organize glucose observations, wearable signals, and user-selected context in one understandable, source-attributed record.
+- The longer-term platform thesis is reusable permissioned ingestion, normalization, timestamp/unit handling, provenance, context, explainable descriptive outputs, and audit capabilities for connected-health product teams.
+- The intended sequence is consumer product proof first, integration/design-partner validation second, and scoped API/SDK plus enterprise licensing only after identity, authorization, consent, tenant isolation, reliability, and security gates are met.
+- This is a strategic hypothesis. No platform customer, paid contract, partnership, revenue, retention, or billion-dollar outcome is claimed.
+
+**Website and repository updates**
+- Updated `web/ui/src/App.tsx` to position Axersa as personal health intelligence starting with diabetes, clarify the consumer + platform company thesis, distinguish the product, platform, and enterprise routes, and state that public multi-tenant APIs/SDKs are not complete.
+- Updated `web/ui/index.html` title, description, and no-script message.
+- Updated `README.md` with the dual-route product thesis and an explicit note that mental-health/employee-wellbeing products are outside current Axersa scope.
+- Added `docs/strategy/AXERSA_DUAL_ROUTE_STRATEGY.md` covering product/customer definitions, early user and design-partner recruitment, discovery targets, business-model hypotheses, and the separate mental-health market assessment.
+- Application/UI commits: `86a798f683bca5309a62f604a782af8b4c807b48` (React website); `33a0df9fc1c2a9ce8db3ed6fffc47a7bee652500` (HTML metadata); `370e136d674c0e51961100cc7561ab9d44d8e378` (README).
+- Strategy document commit: `60c188a035317d3ba2814c394ace19a3f362ef9c`.
+
+**Recruitment and customer-discovery plan**
+- Initial consumer segment: adults managing diabetes who already use a CGM plus another source (such as a wearable or journal).
+- Proposed discovery targets (not completed results): 10–15 adult user interviews, 5–8 synthetic-data usability sessions, 8–12 connected-health product/integration interviews, 2–3 design-partner candidates, and one end-to-end authorized provider pathway.
+- Potential discovery channels include T1D Exchange, Breakthrough T1D, adult diabetes support communities with moderator permission, diabetes educators, DFW health-technology ecosystem events, and the existing partner map. No organization is recorded as contacted or partnered.
+- Early interviews should not collect medical records or real sensor exports. Any later live-data workflow requires adult participant authorization and reviewed privacy/security controls.
+- Initial team needs are limited to adult user feedback, a diabetes-domain advisor, an experienced health-data/platform reviewer, and privacy/security review—not an assumed full-time hiring plan.
+
+**Workplace mental-health concept assessment**
+- The workplace mental-health idea is documented as a **separate potential business thesis**, not a pivot or feature of Axersa.
+- The assessment notes established employer-market competitors and ongoing consolidation. A generic AI wellness app is not treated as a differentiated Axersa extension.
+- Any future workplace concept should focus on transparent, non-clinical work-design conditions (for example, workload distribution and meeting/after-hours patterns), not individual mental-health inference, employee surveillance, stress/readiness scores, or employer access to private health records.
+- No employee monitoring, workplace integration, mental-health product, clinical service, or related implementation was added to Axersa.
+
+**Verification and repository boundaries**
+- GitHub confirmed the updated React app, HTML metadata, README, and strategy document exist on `feat/ambient-context-score`; exact current file blobs were fetched after the commits.
+- Text checks confirmed the new positioning, A+B language, and explicit employee health/stress/readiness privacy boundary are present.
+- No local Codespaces build, browser visual QA, or post-change test run has been performed by this automation. Fresh GitHub Actions results must be checked before claiming CI success.
+- The public multi-tenant API remains disabled. No live vendor-account verification, real-user pilot, signed partner, paid customer, clinical validation, independent security certification, or production-readiness claim is made.
+- PR #1 remains open and unmerged. The `main` branch and its `STATUS.md` were not changed; main status blob at verification remains `887a1d9bacf1dbc3d8c5996d3e62e1dfe35273f7`.
