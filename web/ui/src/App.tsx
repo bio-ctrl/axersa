@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity, Check, ChevronRight, CircleHelp, Database, FileText, HeartPulse,
-  LayoutDashboard, Link2, LogOut, Moon, RefreshCw, ShieldCheck, Sparkles, Waves,
+  Compass, LayoutDashboard, Link2, LogOut, Moon, RefreshCw, ShieldCheck, Sparkles, Target, Waves,
   Wifi, WifiOff, X
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -50,10 +50,11 @@ type AmbientEvent = { event_id: string; category?: string; summary?: string; raw
 type LedgerEvent = { id: number; event_type: string; subject_id?: string; source: string; recorded_at: string; event_hash?: string; payload?: Record<string, unknown> };
 type Score = { overall_score?: number; status_label?: string; status_color?: string; components?: Record<string, number>; score_basis?: string };
 type CompanionRuntime = { connected: boolean; model?: string | null; runtime?: string; detail?: string };
-type Section = "overview" | "signals" | "axi" | "connections" | "journal" | "audit";
+type Section = "overview" | "mission" | "signals" | "axi" | "connections" | "journal" | "audit";
 
 const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { value: "overview", label: "Overview", icon: LayoutDashboard },
+  { value: "mission", label: "Our mission", icon: Compass },
   { value: "signals", label: "Signal history", icon: Waves },
   { value: "axi", label: "Axi companion", icon: Sparkles },
   { value: "connections", label: "Connections", icon: Link2 },
@@ -450,8 +451,8 @@ export function App() {
   }
 
   const sectionTitles: Record<Section, string> = {
-    overview: "Overview", signals: "Signal history", axi: "Axi companion",
-    connections: "Connections", journal: "Journal", audit: "Audit trail"
+    overview: "Overview", mission: "Our mission", signals: "Signal history",
+    axi: "Axi companion", connections: "Connections", journal: "Journal", audit: "Audit trail"
   };
 
   return (
@@ -490,10 +491,9 @@ export function App() {
               <div className="flex items-center gap-2 text-xs font-semibold"><ShieldCheck className="size-4 text-primary" /> Private by design</div>
               <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Provider credentials stay server-side. Local inference has no hosted fallback.</p>
             </div>
-            <a href="/legacy" title="Open classic dashboard" className="mt-2 inline-flex items-center gap-2 rounded-md px-2 py-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground">
-              <ChevronRight className="size-3 shrink-0" />
-              <span className="group-data-[collapsed=true]/sidebar:hidden">Open classic dashboard</span>
-            </a>
+            <p className="mt-3 px-2 text-[10px] leading-4 text-muted-foreground group-data-[collapsed=true]/sidebar:hidden">
+              More context. Less fragmentation.
+            </p>
           </SidebarFooter>
         </Sidebar>
 
@@ -609,6 +609,110 @@ export function App() {
                     </CardContent>
                   </Card>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="mission">
+                <PageTitle
+                  eyebrow="WHY AXERSA EXISTS"
+                  title={<>More context.<br /><span className="text-primary">Less fragmentation.</span></>}
+                  description="Our mission, the product thesis behind it, and the evidence we must earn before making bigger promises."
+                />
+                <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2"><Target className="size-5 text-primary" /> Our mission</CardTitle>
+                      <CardDescription>What Axersa exists to do</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-lg font-medium leading-8 tracking-tight">
+                        Make fragmented metabolic-health data easier to understand by bringing a person's authorized glucose observations, wearable signals, and self-chosen daily context into one coherent, source-attributed picture.
+                      </p>
+                      <Separator />
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Our long-term vision</p>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                          Become a trusted, hardware-agnostic context layer that gives people control of their information, makes every observation traceable, and helps them share better-organized context with the care teams they choose.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" /> Why this could work</CardTitle>
+                      <CardDescription>Our strategic thesis—not a proven outcome</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm font-medium">Build on devices people already use</p>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">Axersa does not need to invent another sensor. It can connect authorized sources and make their observations work together.</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Put context beside measurements</p>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">Glucose, sleep, activity, and a person's own notes are more useful to review together than across disconnected apps—if users find the combined view clear and relevant.</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Make trust part of the product</p>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">Source attribution, consent, explainable calculations, privacy controls, and auditability can distinguish a useful platform from another opaque score.</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  <Card>
+                    <CardHeader><CardTitle>How Axersa works</CardTitle><CardDescription>The product loop we are building</CardDescription></CardHeader>
+                    <CardContent className="space-y-3">
+                      {[
+                        ["01", "Connect", "A person chooses and authorizes a supported data source."],
+                        ["02", "Organize", "Axersa normalizes measurements, timestamps, units, and source provenance."],
+                        ["03", "Add context", "A person can add optional notes and decide whether external processing is allowed."],
+                        ["04", "Explain", "Transparent summaries show what was recorded, what is missing, and which inputs support an observation."],
+                        ["05", "Share with control", "The person can use organized information in conversations with the care team they choose."]
+                      ].map(([number, title, detail]) => (
+                        <div key={number} className="flex gap-3">
+                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted font-mono text-[11px] text-muted-foreground">{number}</span>
+                          <div><p className="text-sm font-medium">{title}</p><p className="mt-0.5 text-xs leading-5 text-muted-foreground">{detail}</p></div>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader><CardTitle>Our goals</CardTitle><CardDescription>Ambitious direction, measurable execution</CardDescription></CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <Badge variant="success">Now</Badge>
+                        <p className="mt-2 text-sm font-medium">Make the core experience dependable</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">Verify ingestion, data freshness, source attribution, consent, error handling, and the complete dashboard workflow using authorized test connections and clearly labeled synthetic data.</p>
+                      </div>
+                      <div>
+                        <Badge variant="outline">Next</Badge>
+                        <p className="mt-2 text-sm font-medium">Prove that people value it</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">Run responsible usability research, validate live provider connections, learn which summaries people understand and return to, and close privacy and security gaps.</p>
+                      </div>
+                      <div>
+                        <Badge variant="outline">Long term</Badge>
+                        <p className="mt-2 text-sm font-medium">Build the trusted signal layer</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">Expand integrations and developer or institutional capabilities only when reliability, user demand, privacy safeguards, and evidence justify the next step.</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card className="mt-4">
+                  <CardHeader><CardTitle>How we will know we are succeeding</CardTitle><CardDescription>Signals of product quality—not vanity metrics</CardDescription></CardHeader>
+                  <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div><p className="text-sm font-medium">Reliability</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Connections succeed, syncs recover cleanly, and errors are visible rather than hidden.</p></div>
+                    <div><p className="text-sm font-medium">Data integrity</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Every observation keeps its source, timestamp, units, and traceable history.</p></div>
+                    <div><p className="text-sm font-medium">User value</p><p className="mt-1 text-xs leading-5 text-muted-foreground">People understand the summaries, choose to return, and find the workflow worth using.</p></div>
+                    <div><p className="text-sm font-medium">Trust and safety</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Consent, privacy, security, accessibility, and clear product limits hold up under review.</p></div>
+                  </CardContent>
+                </Card>
+
+                <Alert variant="info" className="mt-4">
+                  Today, Axersa is an engineering prototype. Provider workflows still need live account verification; the product has not established clinical validity or production security certification. It does not diagnose, recommend treatment or medication, or perform emergency triage. Big ambition is the direction; independently verified evidence decides what we can claim.
+                </Alert>
               </TabsContent>
 
               <TabsContent value="signals">
