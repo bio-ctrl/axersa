@@ -697,3 +697,19 @@ This follow-up supersedes the earlier pending-CI note for the dashboard simplifi
 **Verification state:** GitHub Actions runs 131 (push) and 132 (pull request) are running against this code commit. The updated append-only status entry will be rechecked by CI on the resulting branch head.
 
 **Boundaries:** PR #1 remains open and unmerged; `main` is unchanged. All tests continue to use mocked provider responses; no real account data or credentials were used.
+
+
+### Provider UX and Dexcom refresh CI verification — 2027-01-02
+
+**Verified application commit:** `13a117a3ff3566ab3c9e36d7ae109a700c4d42a1`.
+
+**GitHub Actions evidence:**
+- Push run [53229273316](https://github.com/bio-ctrl/axersa/actions/runs/53229273316), run 133: **success**.
+- Pull-request run [53229277538](https://github.com/bio-ctrl/axersa/actions/runs/53229277538), run 134: **success**.
+- Both runs completed the `pytest` and `boot-smoke` jobs successfully.
+- The pull-request `pytest` job reports **73 passed, 1 warning**.
+- The React/Vite production build, Python compilation, JavaScript syntax check and FastAPI boot-smoke route verification passed.
+
+This verifies the provider refresh recovery, provider UX and design/security documentation code paths covered by CI. It does not establish interactive visual QA, a live Dexcom vendor account, provider approval, a compiled/signed iOS app, HealthKit device authorization, mobile upload, clinical validity or production security certification.
+
+**Repository boundary:** This verification applies to the feature branch. PR #1 remains open and unmerged; `main` remains unchanged. Local Codespaces must pull `feat/ambient-context-score` to receive these commits and the latest `STATUS.md`.
