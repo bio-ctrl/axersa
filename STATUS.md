@@ -779,3 +779,31 @@ This verifies the provider refresh recovery, provider UX and design/security doc
 - FastAPI boot-smoke: **passed**.
 
 The run validates the application code at `3d99b3c`. Subsequent changes through `bcf4b48` are documentation/status records only; they do not change application source. This does not establish interactive browser QA, live Muse inference, live provider account connectivity, clinical validity, or production security readiness.
+
+
+### Biometric luxury UI refactor — 2027-01-02
+
+**Implementation**
+- Replaced the decorative AI hero and multi-tile Overview layout with a single primary glucose record, prominent tabular-numeric reading, source and relative-freshness tag, available recorded timestamp, full-width history, and understated secondary-signal rows.
+- Wove Axi into the record through a clearly labeled deterministic context explanation, actual local-model availability status, and a contextual route into the companion experience.
+- Reworked Signal History into a linear full-width sequence with separate glucose and HRV panels and source/freshness metadata.
+- Replaced the decorative companion hero and bubble transcript with a calm editorial transcript, contextual prompt row and explicit local-runtime state.
+- Replaced the blue/gradient design system with an alabaster palette, near-black typography, hairline borders, tabular numeric treatment, muted connection/attention states and responsive layouts.
+- Updated connection/attention badge variants to use subdued application-state colors.
+- Rewrote `DESIGN.md` to define the biometric-luxury palette, provenance rules, Axi's ambient role and strict clinical interpretation boundary.
+
+**Clinical and evidence boundary**
+- No green/amber/terracotta interpretation is applied to glucose values. The current product does not have validated person-specific thresholds or a clinical interpretation layer; assigning these colors to a glucose value would imply unsupported meaning.
+- Source names are rendered from API data without inferring device models. Missing timestamps remain explicitly unavailable.
+- Existing API/data contracts, source provenance and loopback-only local companion architecture were preserved. Muse Glimmer 1.5 remains a documented inference target, not a claim of active inference.
+
+**Commits**
+- `b71b5ab32e5d80a998c2ea5f5ff1c5c01797ab48` — focused record and ambient Axi implementation.
+- `54baab8d8326792f77f11f8841764a83ac2822a4` — source freshness and import cleanup.
+- `6f918e97f3d2771fa71487b423e3cff29b88c8eb` — alabaster visual system.
+- `d9f8fd5db603b4fdeaeead6ce32a7891a74b2b3b` — subdued status badges.
+- `1daeac6d772c71dd974649aa0a2eefb4e05b4029` — design-system documentation.
+
+**Verification:** React/TypeScript build, full automated tests, and interactive browser/responsive QA are pending. This entry makes no live-provider, live-Muse, clinical-validity, security-certification or production-readiness claim.
+
+**Repository boundary:** Feature branch only; PR #1 remains open and unmerged; `main` remains unchanged.
