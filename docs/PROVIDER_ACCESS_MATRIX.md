@@ -68,3 +68,8 @@ Required engineering sequence:
 6. Only label Apple Health connected after device pairing and a successful authenticated upload—not merely after a local HealthKit permission prompt.
 
 The bridge now derives glucose event IDs from HealthKit's stable sample UUID, so repeating the same export does not create a new random Axersa event ID for the same HealthKit sample. This source change still requires an Xcode build and device verification.
+
+
+### Refresh-token reliability follow-up
+
+The integration now requires the token endpoint to return a replacement refresh token; it will not silently keep a single-use token after a refresh. If a refresh fails with an invalid/unauthorized token, or the provider fails to return a replacement, the locally stored token bundle is removed and the connection must be re-authorized. A data request that returns HTTP 401 triggers one serialized refresh-and-retry attempt. The retry is bounded to one attempt to avoid loops. Automated tests cover a stale access-token 401 and missing refresh-token replacement. These tests still use mocked HTTP responses.

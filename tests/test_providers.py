@@ -1,8 +1,11 @@
 import json
 import time
 from datetime import date, datetime, timezone
+from urllib.error import HTTPError
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
+
+import pytest
 
 from cryptography.fernet import Fernet
 
@@ -10,7 +13,7 @@ from axersa.ambient_store import AmbientStore
 from axersa.config import Settings
 from axersa.ledger import AuditLedger
 from axersa.provider_store import ProviderStore
-from axersa.providers import ProviderIntegrationService
+from axersa.providers import ProviderIntegrationError, ProviderIntegrationService
 from axersa.service import AxersaService
 
 
@@ -201,3 +204,62 @@ def test_oura_multiple_sleep_periods_are_combined_per_day(tmp_path):
     _, rows, _ = service.ambient_store.get_day_inputs("subject-oura", date.today())
     assert rows[0]["sleep_minutes"] == 360
     assert abs(rows[0]["hrv_ms"] - (40 * 4 + 60 * 2) / 6) < 0.01
+
+
+def test_expired_refresh_requires_new_rotated_token_and_deletes_old_bundle(tmp_path):
+    service, store, *_ = make_service(tmp_path)
+    store.save_tokens("dexcom", "subject-dexcom", {
+        "access_token": "expired-access",
+        "refresh_token": "single-use-refresh",
+        "expires_at": int(time.time()) - 10,
+    }, ["offline_access"])
+
+    with patch("axersa.providers.urlopen", return_value=FakeResponse({
+        "access_token": "new-access",
+        "expires_in": 7200,
+    })):
+        with pytest.raises(ProviderIntegrationError, match="replacement refresh token"):
+            service._access_token("dexcom", "subject-dexcom")
+
+    assert store.get_tokens("dexcom", "subject-dexcom") is None
+
+
+def test_dexcom_data_401_refreshes_once_and_retries_with_new_tokens(tmp_path):
+    service, store, live_service, _ = make_service(tmp_path)
+    store.save_tokens("dexcom", "subject-dexcom", {
+        "access_token": "stale-access",
+        "refresh_token": "old-single-use-refresh",
+        "expires_at": int(time.time()) + 3600,
+    }, ["offline_access"])
+    stamp = datetime.now(timezone.utc).replace(second=0, microsecond=0).isoformat().replace("+00:00", "Z")
+    egv = {"records": [{
+        "id": "dexcom-after-401-unique",
+        "systemTime": stamp,
+        "value": 116,
+        "trend": "flat",
+        "unit": "mg/dL",
+    }]}
+    unauthorized = HTTPError(
+        "https://sandbox-api.dexcom.com/v3/users/self/egvs",
+        401,
+        "Unauthorized",
+        None,
+        None,
+    )
+    with patch("axersa.providers.urlopen", side_effect=[
+        unauthorized,
+        FakeResponse({
+            "access_token": "fresh-access",
+            "refresh_token": "fresh-single-use-refresh",
+            "expires_in": 7200,
+            "token_type": "Bearer",
+        }),
+        FakeResponse(egv),
+    ]):
+        result = service.sync("dexcom", "subject-dexcom", date.today(), date.today())
+
+    assert result["accepted"] == 1
+    saved = store.get_tokens("dexcom", "subject-dexcom")
+    assert saved["access_token"] == "fresh-access"
+    assert saved["refresh_token"] == "fresh-single-use-refresh"
+    assert len(live_service.subjects["subject-dexcom"]["glucose"]) == 1

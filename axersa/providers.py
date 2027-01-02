@@ -26,7 +26,9 @@ from axersa.ledger import AuditLedger
 
 
 class ProviderIntegrationError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 DEXCOM_BASES = {
@@ -67,7 +69,9 @@ def _http_json(url: str, *, method: str = "GET", headers: dict[str, str] | None 
         parsed = json.loads(raw.decode("utf-8"))
     except HTTPError as exc:
         # Do not include provider response bodies: they can contain account data.
-        raise ProviderIntegrationError(f"provider returned HTTP {exc.code}") from exc
+        raise ProviderIntegrationError(
+            f"provider returned HTTP {exc.code}", status_code=exc.code
+        ) from exc
     except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
         raise ProviderIntegrationError("provider request failed") from exc
     if not isinstance(parsed, dict):
@@ -191,11 +195,13 @@ class ProviderIntegrationService:
         return {"provider": provider, "subject_id": context["subject_id"], "scopes": config["scopes"]}
 
     @staticmethod
-    def _token_bundle(payload: dict[str, Any], old_refresh: str | None = None) -> dict[str, Any]:
+    def _token_bundle(payload: dict[str, Any]) -> dict[str, Any]:
         access_token = payload.get("access_token")
-        refresh_token = payload.get("refresh_token") or old_refresh
+        refresh_token = payload.get("refresh_token")
         if not isinstance(access_token, str) or not access_token:
             raise ProviderIntegrationError("token endpoint did not return an access token")
+        if not isinstance(refresh_token, str) or not refresh_token:
+            raise ProviderIntegrationError("token endpoint did not return a replacement refresh token")
         expires = payload.get("expires_in", 3600)
         try:
             expires_at = int(time.time()) + max(60, int(expires))
@@ -208,16 +214,32 @@ class ProviderIntegrationService:
             "token_type": str(payload.get("token_type") or "Bearer"),
         }
 
-    def _access_token(self, provider: str, subject_id: str) -> tuple[str, str]:
+    def _access_token(
+        self,
+        provider: str,
+        subject_id: str,
+        *,
+        force_refresh: bool = False,
+        rejected_access_token: str | None = None,
+    ) -> tuple[str, str]:
         config = self._provider_config(provider)
         with self._refresh_lock:
-            # Re-read after acquiring the lock: a concurrent request may already have
-            # refreshed and replaced the single-use token.
+            # Re-read after acquiring the lock: another request may have refreshed
+            # while this request was waiting. Do not rotate a token twice.
             bundle = self.token_store.get_tokens(provider, subject_id)
             if not bundle:
                 raise ProviderIntegrationError("provider is not connected for this subject")
+            current_access = str(bundle.get("access_token") or "")
             expires_at = int(bundle.get("expires_at") or 0)
-            if expires_at <= int(time.time()) + 90:
+            now = int(time.time())
+            if (
+                rejected_access_token
+                and current_access != rejected_access_token
+                and expires_at > now + 90
+            ):
+                return current_access, str(config["base_url"])
+
+            if force_refresh or expires_at <= now + 90:
                 refresh_token = bundle.get("refresh_token")
                 if not refresh_token:
                     self.token_store.delete_tokens(provider, subject_id)
@@ -226,12 +248,28 @@ class ProviderIntegrationService:
                     )
                 form = {
                     "grant_type": "refresh_token",
-                    "refresh_token": refresh_token,
+                    "refresh_token": str(refresh_token),
                     "client_id": config["client_id"],
                     "client_secret": config["client_secret"],
                 }
-                payload = _http_json(config["token_url"], method="POST", form=form)
-                bundle = self._token_bundle(payload, old_refresh=refresh_token)
+                try:
+                    payload = _http_json(config["token_url"], method="POST", form=form)
+                except ProviderIntegrationError as exc:
+                    if exc.status_code in {400, 401}:
+                        self.token_store.delete_tokens(provider, subject_id)
+                        raise ProviderIntegrationError(
+                            "provider refresh token is no longer valid; reconnect the account"
+                        ) from exc
+                    raise
+                try:
+                    bundle = self._token_bundle(payload)
+                except ProviderIntegrationError as exc:
+                    # These providers use rotating single-use refresh tokens. Reusing
+                    # the old value after a successful refresh response is unsafe.
+                    self.token_store.delete_tokens(provider, subject_id)
+                    raise ProviderIntegrationError(
+                        "provider did not return a replacement refresh token; reconnect the account"
+                    ) from exc
                 self.token_store.save_tokens(provider, subject_id, bundle, config["scopes"])
             return str(bundle["access_token"]), str(config["base_url"])
 
@@ -241,7 +279,25 @@ class ProviderIntegrationService:
         query = urlencode(params)
         url = base_url + endpoint + ("?" + query if query else "")
         headers = {"Authorization": "Bearer " + token, "User-Agent": "Axersa/0.2.0"}
-        return _http_json(url, headers=headers)
+        try:
+            return _http_json(url, headers=headers)
+        except ProviderIntegrationError as exc:
+            if exc.status_code != 401:
+                raise
+            # Dexcom explicitly instructs clients to refresh after a data-request 401.
+            # Retry once; a second failure surfaces to the caller without a loop.
+            token, base_url = self._access_token(
+                provider,
+                subject_id,
+                force_refresh=True,
+                rejected_access_token=token,
+            )
+            retry_url = base_url + endpoint + ("?" + query if query else "")
+            retry_headers = {
+                "Authorization": "Bearer " + token,
+                "User-Agent": "Axersa/0.2.0",
+            }
+            return _http_json(retry_url, headers=retry_headers)
 
     def sync(self, provider: str, subject_id: str, start_date: date, end_date: date) -> dict[str, Any]:
         if start_date > end_date:
