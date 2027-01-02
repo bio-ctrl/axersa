@@ -1,8 +1,8 @@
 # Axersa
 
-**A hardware-agnostic signal infrastructure platform.**
+**Personal health intelligence, starting with diabetes.**
 
-Axersa brings timestamped glucose, biometric, and user-submitted context observations into one auditable software surface. Its current engineering prototype includes a FastAPI service, a browser command dashboard, SQLite storage, descriptive signal summaries, explicit consent flows, optional AI-assisted text classification, and source-specific integration paths.
+Axersa is being built as one company with two connected routes to market: a consumer experience that helps people organize their own health information, and an underlying signal platform that connected-health products can eventually integrate. Its current engineering foundation includes a FastAPI service, a React/Vite dashboard, SQLite storage, source-attributed observations, descriptive signal summaries, explicit consent flows, optional AI-assisted text classification, and provider-specific integration paths. The platform APIs and multi-tenant enterprise product remain gated roadmap work—not shipped capabilities.
 
 > **Important safety boundary:** Axersa is not a medical device, diagnostic service, treatment tool, medication/insulin dosing system, emergency triage service, or validated predictor of health, cognition, recovery, or readiness. The 0–100 daily number is only a data-coverage index. Signal labels and linear extrapolations are descriptive software output, not medical conclusions. Do not use Axersa to make health, medication, food, exercise, work-assignment, or emergency decisions. Use approved source devices and qualified care for those decisions.
 
@@ -23,6 +23,18 @@ Axersa brings timestamped glucose, biometric, and user-submitted context observa
 | Clinical evidence | Intended-use and evidence-planning documents | No clinical study or clinical validation has been performed |
 
 Provider names and normalized source labels are not proof of live vendor connectivity. See [Provider access matrix](docs/PROVIDER_ACCESS_MATRIX.md) for exact boundaries.
+
+## Product thesis: consumer experience + platform core
+
+Axersa is pursuing **Option A and Option B as one architecture**:
+
+1. **Consumer product:** start with adults managing diabetes who want glucose observations, wearable signals, and personal context organized in one understandable record. Prove repeat use and a clear reason to choose Axersa over existing device apps.
+2. **Platform core:** build reusable permissioned ingestion, normalization, provenance, context, and audit capabilities so other connected-health products can integrate the same foundation.
+3. **Enterprise distribution:** pursue integration partnerships and licensing only after real workflows, buyer demand, identity, consent, tenant isolation, security, and operational reliability are demonstrated.
+
+The sequencing matters: the consumer product is the first proof surface; the underlying core is designed for reuse; a public developer API and multi-tenant enterprise product must not be enabled while the app still has single-admin authorization boundaries.
+
+Mental-health or employee-wellbeing products are not part of Axersa's current scope. In particular, Axersa must not infer an employee's mental state from biometric or workplace telemetry, provide individual stress/readiness scores to employers, or enable employee ranking. A separate workplace product would require its own customer discovery, privacy model, evidence, and product identity.
 
 ## Local launch in Codespaces or a local development environment
 
@@ -64,7 +76,7 @@ Axersa does not post or persist raw audio through this feature. Browser speech r
 
 ## Axi companion and local model runtime
 
-Axersa's product direction is a diabetes intelligence layer for people with Type 1 and Type 2 diabetes. The dashboard is designed around glucose history, connected context, voice journaling, device connections, and **Axi**, an original Axersa companion character.
+Axersa's consumer product starts with people managing Type 1 or Type 2 diabetes. The dashboard is designed around glucose history, connected context, voice journaling, device connections, and **Axi**, an original Axersa companion character. The longer-term company thesis is personal health intelligence infrastructure: a consumer experience plus a reusable signal platform for connected-health builders.
 
 Axi has two explicit modes:
 
