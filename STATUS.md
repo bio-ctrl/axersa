@@ -578,3 +578,23 @@ This is recorded as developer-reported local verification. No application startu
 **Source-level checks:** The intended mission section and navigation item are present; the visible legacy-dashboard link is absent. Full frontend build, automated suite, and boot-smoke verification are pending the CI run for this change.
 
 **Boundaries:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged. The `/legacy` compatibility route is retained. The local Codespaces checkout must pull the updated feature branch before it contains these changes.
+
+### Canonical product vision and founder execution thesis — 2027-01-02
+
+**Product strategy artifact:** Added `docs/PRODUCT_VISION.md` as the detailed internal source of truth for Axersa's ambition and execution direction.
+
+The document records:
+- The founder's long-term ambition and exact operating mottos, with an explicit interpretation that ambition sets direction while evidence governs claims.
+- Axersa's diabetes-first mission and long-term hardware-agnostic metabolic signal-layer vision.
+- The strategic hypothesis for why the product could matter: fragmented data sources, building on authorized hardware already in use, user-chosen context, provenance, explainability, and trust.
+- The end-to-end product loop from source authorization through normalization, context, transparent summaries, and user-controlled review/sharing.
+- Now/next/later execution goals, engineering and user-value measures, safety and privacy boundaries, plausible business-model hypotheses, and the next proof point.
+- Explicit anti-goals: dashboard-only polish, opaque scoring, generic or invented AI explanations, unsupported clinical claims, surveillance, and implied integrations or certifications that have not been verified.
+
+**Implementation commit:** `c63b78ccb1507d44dd2b74c3c81bb45f89e775b2` — new `docs/PRODUCT_VISION.md`.
+
+**Product-interface companion:** The React dashboard's new **Our mission** page presents the user-facing version of the mission, strategy thesis, product loop, milestones, and success measures. Personal founder philosophy remains in internal project documentation rather than being presented as a medical product claim.
+
+**Verification state:** The document was created on the feature branch. The frontend CI for the preceding UI commit is running; final verification of the latest branch head remains pending.
+
+**Boundaries:** PR #1 remains open and unmerged, targeting `main`. `main` remains unchanged. All changes are limited to `feat/ambient-context-score`; the local Codespaces checkout must pull the branch to receive them.
