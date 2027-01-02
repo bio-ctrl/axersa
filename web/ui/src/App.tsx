@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, Check, ChevronRight, CircleHelp, FileText, HeartPulse,
+  Activity, ArrowUpRight, BrainCircuit, Check, ChevronRight, CircleHelp, FileText, HeartPulse,
   Compass, LayoutDashboard, Link2, LogOut, Moon, ShieldCheck, Sparkles, Target, Waves
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -525,26 +525,34 @@ export function App() {
               </TabsList>
 
               <TabsContent value="overview">
-                <section className="overview-hero mb-6 overflow-hidden rounded-2xl">
+                <section className="overview-hero overview-hero-ai mb-6 overflow-hidden rounded-2xl">
                   <div className="overview-hero-copy">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="hero-kicker"><span className="hero-kicker-dot" /> AXERSA / SIGNAL INTELLIGENCE</span>
+                      <span className="hero-kicker"><span className="hero-kicker-dot" /> AI FOR DIABETES DATA · AXERSA</span>
                       <Badge className="border-white/20 bg-white/10 text-white hover:bg-white/10">{snapshot.subjects.length} records</Badge>
                     </div>
-                    <h1 className="mt-6 max-w-3xl font-display text-4xl font-semibold leading-[1.04] tracking-tight text-white sm:text-5xl xl:text-[3.6rem]">
-                      A clearer picture<br /><em className="font-normal text-blue-200">of the signals around you.</em>
+                    <h1 className="mt-6 max-w-3xl font-display text-4xl font-semibold leading-[1.04] tracking-tight text-white sm:text-5xl xl:text-[3.55rem]">
+                      Diabetes data,<br /><em className="font-normal text-blue-200">made more understandable.</em>
                     </h1>
                     <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300">
-                      One place for authorized measurements, personal context, and the source behind every observation.
+                      Axersa connects and organizes authorized glucose, wearable, and personal-context signals. Axi is the AI companion designed to help explore what was recorded, where it came from, and what is missing.
                     </p>
                     <div className="mt-7 flex flex-wrap gap-2">
-                      <Button className="bg-white text-slate-950 hover:bg-blue-50" onClick={() => setSection("connections")}>Explore connections <ChevronRight className="size-4" /></Button>
-                      <Button variant="outline" className="border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => setSection("signals")}>View signal history</Button>
+                      <Button className="bg-white text-slate-950 hover:bg-blue-50" onClick={() => setSection("axi")}>Explore Axi <ArrowUpRight className="size-4" /></Button>
+                      <Button variant="outline" className="border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => setSection("connections")}>Connect a data source</Button>
                     </div>
+                    <p className="mt-4 max-w-xl text-[10px] leading-5 text-slate-400">AI is an informational layer. Axersa does not diagnose, recommend treatment, or replace a person's care team.</p>
                   </div>
-                  <div className="overview-hero-aside">
-                    <div className="hero-orbit" aria-hidden="true"><span className="orbit-ring orbit-ring-one" /><span className="orbit-ring orbit-ring-two" /><span className="orbit-core"><Activity className="size-7" /></span><i className="orbit-node orbit-node-one" /><i className="orbit-node orbit-node-two" /><i className="orbit-node orbit-node-three" /></div>
-                    <div className="hero-aside-caption"><span className="hero-aside-label">CURRENT WORKSPACE</span><strong>{current?.subject_id || "No record selected"}</strong><span>{current ? displayState(current.observed_state) : "Choose a subject to begin"}</span></div>
+                  <div className="overview-hero-aside overview-hero-ai-aside">
+                    <div className="ai-network-visual" aria-hidden="true">
+                      <span className="ai-network-orbit ai-network-orbit-a" /><span className="ai-network-orbit ai-network-orbit-b" />
+                      <span className="ai-network-node ai-network-node-glucose"><Activity /></span>
+                      <span className="ai-network-node ai-network-node-context"><FileText /></span>
+                      <span className="ai-network-node ai-network-node-wearable"><HeartPulse /></span>
+                      <span className="ai-network-core"><BrainCircuit /></span>
+                      <span className="ai-network-label">SIGNALS → CONTEXT → AI</span>
+                    </div>
+                    <div className="hero-aside-caption"><span className="hero-aside-label">AXI LOCAL MODEL</span><strong>{runtime.connected ? (runtime.model || runtime.runtime || "Connected") : "Not connected"}</strong><span>{runtime.connected ? "Local inference available" : "Designed for private local inference"}</span></div>
                   </div>
                 </section>
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -581,9 +589,12 @@ export function App() {
                         <p className="mt-3 text-xs leading-5 text-muted-foreground">Coverage only. It does not score glucose control, health, recovery, or medical readiness.</p>
                       </CardContent>
                     </Card>
-                    <Card>
-                      <CardHeader className="pb-3"><div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><CardTitle>Axi</CardTitle></div><CardDescription>Your informational data companion</CardDescription></CardHeader>
-                      <CardContent><p className="text-xs leading-5 text-muted-foreground">Explore your recorded sources, timestamps, and descriptive trends in one conversation.</p></CardContent>
+                    <Card className="axi-status-card">
+                      <CardHeader className="pb-3"><div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><BrainCircuit className="size-4 text-primary" /><CardTitle>Axi intelligence</CardTitle></div><Badge variant={runtime.connected ? "success" : "outline"}>{runtime.connected ? "Online" : "Offline"}</Badge></div><CardDescription>AI companion · local model runtime</CardDescription></CardHeader>
+                      <CardContent>
+                        <p className="text-xs leading-5 text-muted-foreground">{runtime.connected ? (runtime.detail || "A local model is ready to help explore the selected record.") : "Axi's chat activates when a supported local model server is connected. There is no hosted-model fallback."}</p>
+                        <div className="mt-3 flex items-center justify-between gap-2"><span className="truncate text-[10px] text-muted-foreground">{runtime.model || "Muse Glimmer 1.5 · compatible target"}</span><Button size="sm" variant="outline" onClick={() => setSection("axi")}>Open Axi <ArrowUpRight className="size-3.5" /></Button></div>
+                      </CardContent>
                     </Card>
                   </div>
                 </div>
@@ -741,7 +752,7 @@ export function App() {
               </TabsContent>
 
               <TabsContent value="axi">
-                <section className="axi-hero mb-6 rounded-2xl p-6 sm:p-8"><div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="max-w-2xl"><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-blue-200">YOUR AXERSA COMPANION</p><h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">Meet <em className="font-normal text-blue-200">Axi.</em></h1><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">A focused interface for exploring what your record contains, where it came from, and what information is still missing.</p></div><div className="axi-avatar" aria-hidden="true"><Sparkles className="size-9" /><span className="axi-avatar-pulse" /></div></div><div className="mt-6 flex flex-wrap gap-2"><Badge className="border-white/20 bg-white/10 text-white">{runtime.connected ? "Local model connected" : "Offline · model unavailable"}</Badge><Badge className="border-white/20 bg-white/10 text-white">Session-only conversation</Badge></div></section>
+                <section className="axi-hero mb-6 rounded-2xl p-6 sm:p-8"><div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="max-w-2xl"><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-blue-200">AXI · THE AI COMPANION FOR AXERSA</p><h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">A better way to explore<br /><em className="font-normal text-blue-200">your diabetes data.</em></h1><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Axi is designed to help people navigate their own recorded information: what arrived, when it arrived, which source provided it, and where the record has gaps.</p></div><div className="axi-avatar" aria-hidden="true"><BrainCircuit className="size-9" /><span className="axi-avatar-pulse" /></div></div><div className="mt-6 flex flex-wrap gap-2"><Badge className="border-white/20 bg-white/10 text-white">{runtime.connected ? "Local model connected" : "Local model not connected"}</Badge><Badge className="border-white/20 bg-white/10 text-white">Session-only conversation</Badge><Badge className="border-white/20 bg-white/10 text-white">No hosted fallback</Badge></div></section>
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.75fr)]">
                   <Card>
                     <CardHeader className="border-b"><div><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Axi conversation</CardTitle><CardDescription className="mt-1">Private to this session · not saved</CardDescription></div></CardHeader>
@@ -761,10 +772,12 @@ export function App() {
                     </CardContent>
                   </Card>
                   <div className="space-y-4">
-                    <Card><CardHeader><CardTitle>What Axi can help explain</CardTitle><CardDescription>Information already present in your record</CardDescription></CardHeader><CardContent className="space-y-3 text-xs leading-5 text-muted-foreground">
-                      <p><span className="font-medium text-foreground">Recorded signals.</span> Summarize the measurements and observations that were actually received.</p>
-                      <p><span className="font-medium text-foreground">Sources and timing.</span> Identify where information came from and when it was recorded.</p>
-                      <p><span className="font-medium text-foreground">Missing context.</span> Point out gaps or incomplete fields without guessing what happened.</p>
+                    <Card><CardHeader><CardTitle>How Axersa's AI layer is designed</CardTitle><CardDescription>Deterministic foundation · assistive AI on top</CardDescription></CardHeader><CardContent className="space-y-4 text-xs leading-5 text-muted-foreground">
+                      <div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><Activity className="size-4" /></span><div><p className="font-semibold text-foreground">1. Signals stay grounded</p><p>Source adapters and deterministic processing preserve measurements, units, timestamps, and provenance.</p></div></div>
+                      <div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><Database className="size-4" /></span><div><p className="font-semibold text-foreground">2. Axersa organizes the record</p><p>Observations and context are brought into a coherent, inspectable timeline.</p></div></div>
+                      <div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><BrainCircuit className="size-4" /></span><div><p className="font-semibold text-foreground">3. Axi helps navigate it</p><p>Local AI can help explain recorded fields and descriptive summaries without inventing missing data.</p></div></div>
+                      <Separator />
+                      <p><span className="font-semibold text-foreground">Model direction:</span> Muse Glimmer 1.5 is a local inference target for supported hardware. This environment does not claim that Muse is installed or running.</p>
                     </CardContent></Card>
                     <Alert variant="info">Axi is informational only. It does not diagnose, interpret readings as safe or unsafe, recommend food, exercise, medication or insulin changes, or perform emergency triage.</Alert>
                   </div>
