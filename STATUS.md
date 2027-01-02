@@ -1240,3 +1240,12 @@ The fundraising thesis was sharpened to match the founder's explicit ambition:
 - No local Codespaces build, browser visual QA, or post-change test run has been performed by this automation. Fresh GitHub Actions results must be checked before claiming CI success.
 - The public multi-tenant API remains disabled. No live vendor-account verification, real-user pilot, signed partner, paid customer, clinical validation, independent security certification, or production-readiness claim is made.
 - PR #1 remains open and unmerged. The `main` branch and its `STATUS.md` were not changed; main status blob at verification remains `887a1d9bacf1dbc3d8c5996d3e62e1dfe35273f7`.
+
+
+## CI follow-up — UTC timestamp assertion compatibility — 2027-01-01
+
+- The first CI run after the dual-route website changes confirmed the React production build passed, but the test job reported one failure in `tests/test_provider_api.py::test_dexcom_sync_http_route_normalizes_and_deduplicates`.
+- The failure was an overly strict test expectation: the API returned the UTC ISO-8601 timestamp with the valid `Z` suffix, while the test accepted only `+00:00`. The observation value, source, and sync acceptance assertions passed.
+- Updated the test to parse either ISO-8601 UTC representation and assert that the parsed offset is UTC. No production API behavior was changed.
+- Test correction commit: `0e0d85155be1b4f715ac2b20d1d7c458178e7f8b`.
+- Fresh push and pull-request CI runs are required for the corrected head. No post-fix CI pass is claimed until GitHub reports completion.
