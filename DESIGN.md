@@ -2,28 +2,29 @@
 
 **Product direction:** A focused diabetes signal workspace. Axersa organizes authorized glucose observations, wearable signals, and user-selected context. Axi helps people explore the record, provenance, timestamps, and data gaps. The product is an information layer, not a medical decision surface.
 
-## Visual direction — Signal Workspace
+## Visual direction — Apple-inspired Light Signal Workspace
 
-The visual reference combines two patterns:
-- **Tiera:** a compact product shell, quiet left navigation, one focused work surface, and minimal supporting controls.
-- **Ceres:** a dark, restrained interface with layered glass surfaces, hairline borders, confident typography, and a single controlled accent.
+The product should feel like a polished, native-quality health workspace: calm, bright, direct, and confident. Use familiar Apple Health-inspired design principles without copying Apple's proprietary screens or treating visual resemblance as product capability.
 
-Axersa should feel like one coherent workspace—not a clinic template or a collection of dashboard tiles.
+- **Canvas:** soft iOS-style light gray (#F4F4F7) with crisp white working surfaces.
+- **Surfaces:** large rounded cards (roughly 20–26px radii), subtle elevation, generous whitespace, and fewer visible borders. No glass blur, dark gradients, or decorative glow effects.
+- **Typography:** native system/SF-style sans-serif stack, strong bold headlines, high-contrast labels, large tabular readings, and readable supporting text. Metadata can be quieter, but essential information must never be tiny.
+- **Signal colors:** glucose uses deep teal, HRV uses purple, heart rate uses coral, and sleep uses indigo. These colors identify signal categories only; they must never indicate that a physiological value is good, bad, safe, unsafe, high, or low.
+- **Charts:** keep Recharts and the existing continuous time axis. Use restrained area fills, legible ticks, clear units, and source/timestamp tooltips. Glucose and HRV remain on separate charts and scales.
+- **Navigation:** four concise destinations—Workspace, Sources, Context, and Vision. Signal History remains a drill-down from the workspace.
+- **Axi:** stays docked beside the record, with a clean white surface, readable transcript, clear local-runtime state, and a small number of relevant prompts.
+- **Motion:** subtle state changes only. Respect prefers-reduced-motion.
+- **Copy:** bold, specific, and user-first. Lead with the product value: one connected, source-attributed view of glucose, wearable observations, and personal context. Keep the larger company ambition in Vision rather than turning the daily workspace into an investor pitch.
 
-- **Canvas:** near-black midnight navy with very subtle atmospheric lighting.
-- **Surfaces:** dark slate glass with soft translucency, restrained blur, and thin borders. Use depth sparingly; do not stack cards inside cards.
-- **Typography:** readable hierarchy with tabular numerals for values, counts, timestamps, and units. Small uppercase mono labels are for metadata only, never essential instructions.
-- **Accent:** muted sea-glass teal for product actions and actual local-runtime connectivity. Accent color must not classify physiological values.
-- **Density:** one primary glucose chart, a compact wearable row, a short context preview, and one docked Axi companion. No fake metric grid.
-- **Navigation:** three visible destinations—Workspace, Sources, and Context. History is a drill-down from the chart. Axi stays beside the workspace instead of taking a separate primary-navigation slot.
-- **Motion:** subtle state changes only. Respect `prefers-reduced-motion`.
-- **Copy:** direct, calm, and specific. Avoid marketing slogans, decorative status labels, repeated disclaimers, and unnecessary section headings.
+### Product and commercial narrative
+
+Axersa starts with diabetes and aims to grow into a trusted signal-infrastructure layer for connected health products. The business thesis has three potential paths: a useful personal product, platform/API licensing, and future enterprise agreements. These are strategic directions to validate—not current revenue, signed contracts, customer commitments, market validation, or production capability. Enterprise contracts must be earned through demonstrated customer value, reliability, privacy safeguards, security controls, and independent review.
 
 ## Primary workspace
 
 The default screen has a simple visual order:
 
-1. **Workspace heading:** “Your signals, in context.” One supporting sentence and a single History action.
+1. **Workspace heading:** “Every signal. One connected picture.” One supporting sentence and a single History action.
 2. **Primary record:** latest glucose observation, unit, source, freshness, exact recorded timestamp, and a time-scaled history chart.
 3. **Supporting signals:** compact HRV, heart-rate, and sleep observations, each with source and freshness.
 4. **Personal context:** a short preview of recent user-entered notes.
