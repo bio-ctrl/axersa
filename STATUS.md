@@ -956,3 +956,33 @@ The run validates the UI source through the named application commit. The subseq
 **Remaining validation:** Desktop and mobile browser visual QA still needs to be performed in the Codespace. No deployment was made as part of this change.
 
 **Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. Main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
+
+ 
+### Meuze-inspired editorial workspace redesign — 2027-01-02
+
+**Design reference:** Reviewed the live Meuze website at https://www.meuze.ai/. Adapted its compact horizontal navigation, bold editorial headlines, spacious page composition, factual proof strip, clean data panels, and clear product story to Axersa's interactive health-signal workspace. No Meuze code, assets, or industry-specific content was copied.
+
+**Application changes**
+- Removed the permanent left sidebar and redundant top status bar; replaced them with one compact horizontal header containing Workspace, Vision, Sources, Context, Axi access, and live local-runtime/source status.
+- Reworked the workspace hero around a short product statement, clear description, and direct actions to connect a source or explore signal history.
+- Added a compact proof strip whose values come from the selected record and actual application state only: recorded glucose observations, authorized connected-source count, and current Axi local-runtime availability.
+- Made the signal canvas full-width so the glucose record and timestamped history are the primary visual focus.
+- Moved Axi from a narrow docked side rail to a full-width companion panel beneath the record. Kept the local-only runtime behavior, session-only transcript, source-review prompts, and message composer.
+- Retained the working Sources, Context, Vision, Signal History, and Axi views, plus existing provider, journal, consent, API, and provenance behavior.
+- Replaced the previous cool-gray Apple-inspired treatment with a warm off-white editorial system: bold system typography, high-contrast headlines, crisp white data panels, restrained teal, generous spacing, and responsive navigation.
+- Preserved the category distinction for glucose, HRV, heart rate, and sleep. Color is not used to imply a clinical status or threshold.
+- Updated DESIGN.md to describe the adapted editorial layout and evidence boundaries.
+
+**Implementation commits**
+- cf17dc85e779b68f987a615397acf2afc7d38c37 — replace the sidebar shell with horizontal navigation and add the record-based hero/proof strip.
+- 9df2e9553110c45c948dd3235673c24f6ef56634 — apply the editorial light workspace and full-width Axi layout.
+- 4efe2fe5a9f958bd58d015f70a9a65fb3e492f18 — remove the obsolete, now-unused section-title map detected by TypeScript.
+- 4fcc7be638e881eb0f666109d2de7d9634b81c18 — update DESIGN.md.
+
+**Verification state**
+- GitHub Actions runs [53241352501](https://github.com/bio-ctrl/axersa/actions/runs/53241352501) and [53241431630](https://github.com/bio-ctrl/axersa/actions/runs/53241431630) failed because sectionTitles became unused after removal of the old topbar. The unused constant was removed in 4efe2fe.
+- Run [53241434897](https://github.com/bio-ctrl/axersa/actions/runs/53241434897) was still in progress on the earlier 9df2e95 commit when this entry was written; it does not validate the 4efe2fe correction.
+- Passing CI on the corrected head, interactive browser visual QA, and responsive visual QA are not yet claimed.
+- No deployment was made. Existing provider/HealthKit, model-runtime, clinical, security, and production readiness boundaries remain unchanged.
+
+**Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
