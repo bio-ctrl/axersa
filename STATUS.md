@@ -910,3 +910,33 @@ The successful run validates application source through `cf26ce1`. The later `ST
 **Remaining validation:** Interactive browser review and desktop/mobile visual QA have not been completed. The passing CI run verifies build, automated tests, and server routes; it does not certify the visual result, live provider connectivity, live Muse inference, clinical validity, HIPAA compliance, independent security certification, or production readiness.
 
 **Repository boundary:** Feature branch only. PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`.
+
+
+### Apple-inspired light workspace and platform positioning — 2027-01-02
+
+**Design direction:** Shifted the Axersa workspace from dark glass styling to a bright, Apple Health-inspired light interface with bold system typography, white elevated surfaces, rounded cards, and clear signal hierarchy.
+
+**Application changes**
+- Replaced the dark canvas and translucent glass panels with a soft light-gray canvas, crisp white surfaces, subtle elevation, and restrained borders.
+- Increased headline, glucose-reading, navigation, metadata, chart-axis, and supporting-copy legibility using a native system/SF-style font stack and stronger weights.
+- Kept the glucose record as the primary visual anchor, with a larger tabular reading, source/freshness metadata, and the existing continuous time-series chart.
+- Applied distinct category accents to glucose, HRV, heart rate, and sleep. These colors identify signal type only; they do not encode clinical thresholds or health status.
+- Restyled the Axi rail, record history, context notes, source cards, inputs, dialogs, buttons, and responsive layouts for the light interface.
+- Kept React, TypeScript, Vite, Recharts, existing API contracts, source attribution, timestamps, and local-only Axi runtime behavior. No new frontend dependency was added.
+- Updated the visible workspace copy to “Every signal. One connected picture.” and clarified that Axersa begins with diabetes and aims to become signal infrastructure for connected health products.
+- Added a Vision destination with explicit product, platform/API, and future enterprise-licensing paths. The copy identifies these as business hypotheses to validate, not revenue or contracts already secured.
+- Updated DESIGN.md with the light visual system, signal-category color rules, product narrative, and commercial evidence boundaries.
+
+**Implementation commits**
+- 797460426e8cfb37b642c26b447a878b1c3814ff — apply the Apple-inspired light workspace.
+- 1c4d9c7aa72d667656fdc3e2096cf102fa62b74b — strengthen workspace copy and add the Vision navigation/content.
+- 80d0917af91f736439bc391c10f33db4e15c9f52 — style the product/platform/enterprise vision cards.
+- efd75b96e21e7c97cb993b2b74e1b2cdc86f2f0f — document the light design system and commercial thesis.
+
+**Verification state**
+- GitHub Actions run [53240887084](https://github.com/bio-ctrl/axersa/actions/runs/53240887084), run 218, was observed **in progress** after the UI commits. No passing result is claimed until the run completes.
+- The previous run [53240139789](https://github.com/bio-ctrl/axersa/actions/runs/53240139789) passed the earlier dark-workspace build; it does not validate this light-mode change.
+- Browser-interactive visual QA at desktop and mobile widths remains outstanding. This change has not been deployed as part of this entry.
+- Apple HealthKit remains a native-bridge foundation only; a completed signed Xcode target, authenticated mobile upload flow, and on-device verification are still not claimed.
+
+**Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. Main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
