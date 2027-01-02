@@ -2,9 +2,9 @@
 
 **Status:** Internal fundraising strategy draft  
 **Date:** 2027-01-01  
-**Funding ambition:** $10,000,000 strategic round  
+**Primary capital ask:** $10,000,000 direct strategic investment from NVIDIA / NVentures  
 **Primary strategic target:** NVIDIA / NVentures  
-**Decision boundary:** This is a target and thesis, not an NVIDIA proposal, commitment, investment offer, or evidence of contact.
+**Secondary structure:** If NVIDIA prefers not to fund the full amount directly, pursue an NVIDIA-led $10 million round with selected strategic co-investors.\n**Decision boundary:** This is a founder target and strategy, not an NVIDIA proposal, commitment, investment offer, or evidence of contact.
 
 ---
 
@@ -16,7 +16,7 @@ The product direction is to bring authorized glucose observations, wearable sign
 
 The ambition is larger than a glucose dashboard: build infrastructure that other health products and services could rely on. That is a long-term product and business thesis, not a claim that Axersa has already achieved platform scale, clinical validation, customer adoption, or revenue.
 
-**Capital target:** pursue a $10 million financing round, with NVIDIA considered as a potential strategic investor or anchor participant. The target is not a demand that NVIDIA alone fund the entire round, and it is not a valuation statement. The financing instrument, valuation, dilution, investor allocation, and use-of-proceeds budget must be developed with qualified company and legal advisers after the business evidence is stronger.
+**Primary ask:** pursue a **direct $10 million strategic investment from NVIDIA / NVentures**. Do not soften the initial ambition just because the number is large. The alternative structure is an NVIDIA-led $10 million round with selected strategic co-investors if that is how NVIDIA prefers to participate. This is a capital request target, not a valuation statement or an assumption that NVIDIA will invest. The financing instrument, valuation, dilution, governance, investor rights, and detailed use-of-proceeds budget must be developed with qualified company and legal advisers after the business evidence is stronger.
 
 ## 2. Why NVIDIA is a strategic target
 
