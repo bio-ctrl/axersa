@@ -1,75 +1,82 @@
 # Axersa Design System
 
-**Purpose:** A high-trust, diabetes-first signal record with a quiet biometric aesthetic. Axersa organizes user-authorized observations; Axi helps people navigate that record without turning measurements into unsupported medical conclusions.
+**Product direction:** A high-trust, diabetes-first signal workspace. Axersa organizes authorized observations from fragmented sources. Axi helps people navigate what was recorded, where it came from, and what context is absent. The UI is an information product, not a medical decision surface.
 
-## Visual direction
+## Visual direction — Night Signal
 
-- **Surface:** clinical alabaster `#FAFAFA`, white data surfaces, near-black typography.
-- **Borders:** ultra-hairline neutral dividers, approximately `rgba(0,0,0,0.08)`.
-- **Typography:** clean geometric sans-serif for interface and headings. All values, units, counts and timestamps use tabular numerals.
-- **Density:** one primary signal at a time. Secondary data sits in simple rows; use a card only when it represents a meaningful task or record boundary.
-- **Tone:** restrained, exact and calm. No hype copy, emoji decoration, neon gradients, generic SaaS illustration, decorative chart motion or artificial urgency.
+- **Canvas:** deep midnight navy with restrained radial lighting.
+- **Surfaces:** layered, translucent slate panels with subtle blur, glass highlights, and thin cool borders.
+- **Typography:** high-contrast, quiet hierarchy; tabular numerals for readings, timestamps, counts, and units.
+- **Accent:** muted sea-glass teal for primary product actions and model/runtime connectivity. Indigo-blue and violet distinguish separate software/data streams only.
+- **Density:** a primary signal canvas with compact secondary streams, a provenance-aware history view, and a docked Axi rail.
+- **Motion:** small transitions only. The local-runtime indicator may use a quiet pulse when a local model is actually detected. Respect `prefers-reduced-motion`.
+- **Tone:** confident and precise. Avoid medical urgency, decorative health scores, generic clinic widgets, or hype copy.
 
-## Color and clinical semantics
+The glass treatment is a presentation layer, not a statement about security, encryption, or clinical quality.
 
-The base palette is neutral. Muted sage and muted amber may communicate application states such as confirmed connection or attention required. Warm terracotta may be used for ordinary destructive/error UI only.
+## Clinical and data semantics
 
-**Do not assign color-coded in-range/high/low states to glucose or other biometrics in the current product.** Axersa does not have a validated, user-specific clinical interpretation layer or user-configured target ranges. A color on a glucose value would imply a medical judgment that this product cannot support. Charts therefore use a neutral signal line; color must not stand in for a clinical rule.
+**Color must never imply that a glucose or wearable measurement is safe, unsafe, high, low, in range, or out of range.** Axersa does not currently have an independently validated, person-specific interpretation layer. Teal, blue, and violet are used for product actions or to visually distinguish data streams—not to classify physiology.
 
-## Design tokens
+Do not add target-range bands, traffic-light glucose states, treatment recommendations, insulin/medication suggestions, diagnostic claims, or emergency triage. Keep the charts informational and source-attributed.
 
-The source of truth is `web/ui/src/styles.css`.
+## Time-series and provenance
 
-| Token | Current direction | Role |
+- Treat each observation as a timestamped source record. Preserve the original timestamp and the source value returned by Axersa.
+- Use a continuous time axis for timestamped line charts. Do not turn timestamps into equally spaced categories when elapsed time matters.
+- Keep source and exact timestamp available in the chart tooltip. Keep a latest-observation timestamp and relative freshness near the primary reading.
+- Each stream retains its own unit and Y-axis. Do not overlay glucose, HRV, heart rate, sleep duration, or other differently scaled observations on one numerical axis.
+- Missing samples remain missing. Do not interpolate through a data gap, manufacture timestamps, infer device models, or represent a synthetic demo point as a real observation.
+- The current UI charts glucose and HRV as separate streams. The current API also exposes selected wearable snapshot fields and user-entered context notes. It does **not** yet expose a normalized meal, activity/workout, or insulin timeline; those lanes require source contracts, authorized ingestion, and tests before they can appear.
+- Synthetic demo data must remain visibly identified as synthetic wherever displayed.
+
+## Axi: canvas + companion
+
+The Overview is a split workspace: the record canvas remains the primary information surface, while Axi is docked in a contextual right rail. On compact screens the rail moves below the record rather than covering it.
+
+- Keep the selected subject and available source labels visible to the companion.
+- Show source and timestamp provenance in chart tooltips so a user can inspect an observation without leaving the chart.
+- Suggested prompts are about sources, timestamps, units, data coverage, and deterministic descriptive labels.
+- Conversation is session-only and is not written to the audit ledger.
+- Distinguish deterministic rule explanations from model-generated language.
+- Do not fabricate structured citations to chart points. A future click-to-highlight flow needs timestamp-linked references in the companion response contract; free-text model output is not enough to safely identify a chart interval.
+
+## Local inference truth
+
+- The header and Axi rail read the actual `/api/companion/status` response.
+- Display a model name only when the local runtime reports it. Otherwise display **Local model offline**.
+- The documented Muse Glimmer 1.5 target is not assumed to be installed or active.
+- The companion endpoint is loopback-only. There is no hosted-model fallback. Do not display cloud routing as an available state.
+- A connected local runtime is a technical availability signal, not evidence of clinical validity or model quality.
+
+## Component and repository choices
+
+Keep the current React 19, TypeScript, Vite, Tailwind v4, locally owned shadcn-style components, and Recharts stack. Do not add a second design system just for visual novelty.
+
+Reference patterns reviewed:
+
+| Reference | Useful design/engineering pattern | Use in Axersa |
 |---|---|---|
-| Background | `#FAFAFA` | Main canvas |
-| Card | `#FFFFFF` | Record and task surface |
-| Foreground | `#141414` | Primary text |
-| Primary | `#1A1A1A` | Main action and selected navigation |
-| Secondary / muted | Warm neutral gray | Quiet supporting surfaces |
-| Border | Approx. `rgba(0,0,0,0.08)` | Hairline separation |
-| Signal chart | Neutral charcoal | Recorded observations without clinical classification |
-| Connected status | Desaturated sage | Provider connection state only |
-| Attention status | Muted amber | Application attention state only |
+| [Tremor](https://github.com/tremorlabs/tremor) | React analytics primitives, area charts, readable chart controls | Reference only; Apache-2.0 repository. Existing Recharts components are retained rather than introducing a parallel chart package. |
+| [Tidepool Tideline](https://github.com/tidepool-org/tideline) and [Tidepool Viz](https://github.com/tidepool-org/viz) | Diabetes-specific event timelines, source-aware observations, device-oriented time axes | Architecture reference only; BSD-2-Clause repositories. Tideline's package targets an older React 16/D3 v3 stack, so it is not imported into this React 19 app. |
+| [Nightscout Nocturne](https://github.com/nightscout/nocturne) | Modern diabetes data platform and connector/realtime concepts | Product/architecture reference only. No source code is copied; a repository license declaration was not confirmed in the review. |
+| [shadcn-dashboard](https://github.com/shadcndashboard/shadcndashboard) | Clean React/Vite/shadcn application structure | Layout reference only; MIT. Axersa keeps its own local components and data flows. |
+| [Medorb](https://github.com/alberthammerich/medorb) | Explicit runtime/workflow status indicators | Interaction reference only; MIT. Axersa uses a small local status indicator instead of adding an animation dependency. |
+| [Medical Dashboard](https://github.com/adityamhaske/Medical-Dashboard) | Dark dashboard hierarchy and translucent surfaces | Visual reference only; no application code imported. |
+| [House of Dermatology](https://github.com/KASHIF-SHOUKAT-SE/House-of-Dermatology-Healthcare) | Patient-facing React styling direction | README/setup files were accessible during review, but the UI component source was not available for direct inspection. No code imported. |
+| [EPAM MRI Viewer](https://github.com/epam/mriviewer) and [DenCT](https://github.com/ZoliQua/Dental-CBCT-Viewer) | Specialist workspace layout, persistent tool context, split viewports | Interaction/layout references only. Medical imaging renderer code is outside Axersa's current scope and is not imported. |
 
-## Data provenance and precision
+No third-party UI source was copied in this refactor. No extra chart, animation, or dashboard dependency was added.
 
-- Every displayed biometric value must keep its source, unit and available timestamp close to the value.
-- Use the source name returned by the provider; never infer a device model from a broad provider label.
-- Show relative freshness and the exact recorded timestamp when the observation timestamp is available.
-- Clearly distinguish an observation timestamp from a subject snapshot's last-updated timestamp.
-- Use tabular numerals for all readings, percentages, counts and time values.
-- Missing values stay missing. Do not create example data, interpolated points or fabricated timestamps in the consumer dashboard.
-- Synthetic demo data must remain visibly identified as synthetic wherever it appears.
+## Responsive and accessible behavior
 
-## Axi integration
-
-Axi is an ambient information companion, not a floating chat bubble or medical decision engine.
-
-- Put deterministic record explanations, source details and data gaps in context near the observations they describe.
-- Identify when a displayed explanation comes from deterministic rules versus a connected language model.
-- Show the actual local runtime/model state. Muse Glimmer 1.5 is a documented local inference target, not a claim that the model is installed or running.
-- Keep conversation session-only unless a separately reviewed persistence design is introduced.
-- No hosted-model fallback. The local companion endpoint remains loopback-only.
-- Axi may explain what the record contains. It must not diagnose, classify a measurement as safe/unsafe, recommend food, exercise, medication, insulin or treatment, or perform emergency triage.
-
-## Architecture and components
-
-- Keep the current React + TypeScript + Vite + Tailwind v4 + locally owned shadcn-style component architecture.
-- Reuse `web/ui/src/components/ui/`; do not add a second component library for visual novelty.
-- Keep source metadata in existing API contracts; do not fake provider connections or last-sync state in the frontend.
-- The Overview leads with a single primary glucose signal, followed by supporting wearable observations, contextual notes and Axi's explicitly labeled rule explanation.
-- Signal history is presented in a linear sequence, not a dense dashboard grid.
-- Connections must distinguish Connected, Configured, Not configured, iOS app required and Partner access required.
-
-## Accessibility and motion
-
-- Target WCAG 2.2 AA for contrast, keyboard operation, focus visibility, labels and error identification.
-- Preserve narrow-screen layouts from 320px.
-- Charts must retain readable axis labels and accessible summaries.
-- Avoid motion for data displays. Respect `prefers-reduced-motion`.
-- Do not animate live data values or chart traces in a way that changes perceived magnitude or urgency.
+- Desktop: persistent left navigation, signal canvas, docked Axi panel.
+- Tablet: Axi rail stacks below the record canvas.
+- Mobile: compact horizontal navigation and vertically stacked record/Axi panels.
+- Preserve readable chart axes, keyboard focus, visible disabled states, and text labels.
+- Keep the layout usable down to 320px.
+- Reduce or remove transitions when `prefers-reduced-motion` is enabled.
 
 ## Trust boundary
 
-A polished interface is not evidence of clinical validity, HIPAA compliance, a security certification, production readiness or live provider connectivity. Keep the prototype boundary visible and do not imply the app provides medical care.
+A polished glass interface is not evidence of clinical validity, HIPAA compliance, a security certification, production readiness, or live provider connectivity. Keep the prototype boundary visible. Do not represent a connected local inference process as medical validation or a clinical decision-maker.
