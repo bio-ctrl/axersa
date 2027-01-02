@@ -533,7 +533,6 @@ export function App() {
             <p>{runtime.connected ? (runtime.model || runtime.runtime || "Loopback inference connected") : "Waiting for a supported loopback inference runtime."}</p>
             <small>NO HOSTED FALLBACK</small>
           </div>
-          {authEnabled && <Button size="sm" variant="ghost" className="ax-signout" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
           <div className="ax-sidebar-footnote">
             <span>AXERSA / 01</span>
             <span>INFORMATIONAL PROTOTYPE</span>
@@ -555,6 +554,7 @@ export function App() {
                 <Link2 aria-hidden="true" />
                 <span>{providers.filter((provider) => provider.connected).length} SOURCES CONNECTED</span>
               </div>
+              {authEnabled && <Button size="sm" variant="ghost" className="ax-topbar-signout" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
             </div>
           </header>
           <main className="ax-main">
