@@ -50,15 +50,6 @@ const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[
   { value: "connections", label: "Sources", icon: Link2 },
   { value: "journal", label: "Context", icon: FileText }
 ];
-const sectionTitles: Record<Section, string> = {
-  overview: "Workspace",
-  mission: "Vision",
-  signals: "Signal history",
-  axi: "Axi",
-  connections: "Sources",
-  journal: "Context"
-};
-
 function cookieValue(name: string) {
   const row = document.cookie.split("; ").find((part) => part.startsWith(name + "="));
   return row ? decodeURIComponent(row.slice(name.length + 1)) : null;
