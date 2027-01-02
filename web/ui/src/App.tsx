@@ -14,11 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 import {
-  SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarGroup,
-  SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton,
-  SidebarFooter, SidebarInset, SidebarTrigger
-} from "@/components/ui/sidebar";
-import {
   CartesianGrid, Line, LineChart, Tooltip as RechartsTooltip, XAxis, YAxis
 } from "recharts";
 
@@ -112,7 +107,7 @@ function cx(...values: (string | undefined | false)[]) {
 
 function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; title: ReactNode; description: string; action?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div className="ax-page-title">
       <div className="min-w-0">
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{eyebrow}</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-[2.15rem]">{title}</h1>
@@ -455,65 +450,34 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <SidebarProvider>
-      <div className="flex min-h-screen">
-        <Sidebar>
-          <SidebarHeader>
-            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">A</div>
-            <div className="min-w-0 group-data-[collapsed=true]/sidebar:hidden">
-              <p className="text-sm font-bold tracking-[0.16em]">AXERSA</p>
-              <p className="text-[10px] text-muted-foreground">SIGNAL INTELLIGENCE</p>
-            </div>
-          </SidebarHeader>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-              <SidebarMenu>
-                {navItems.map(({ value, label, icon: Icon }) => (
-                  <SidebarMenuItem key={value}>
-                    <SidebarMenuButton
-                      isActive={section === value}
-                      tooltip={label}
-                      onClick={() => setSection(value)}
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span className="truncate group-data-[collapsed=true]/sidebar:hidden">{label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroup>
-          </SidebarContent>
-          <SidebarFooter>
-            <div className="rounded-lg border bg-muted/50 p-3 group-data-[collapsed=true]/sidebar:hidden">
-              <div className="flex items-center gap-2 text-xs font-semibold"><ShieldCheck className="size-4 text-primary" /> Private by design</div>
-              <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Provider credentials stay server-side. Local inference has no hosted fallback.</p>
-            </div>
-            {authEnabled && <Button size="sm" variant="ghost" className="mt-3 w-full justify-start" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
-            <p className="mt-3 px-2 text-[10px] leading-4 text-muted-foreground group-data-[collapsed=true]/sidebar:hidden">
-              More context. Less fragmentation.
-            </p>
-          </SidebarFooter>
-        </Sidebar>
-
-        <SidebarInset>
-          <header className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-7">
-            <div className="flex min-w-0 items-center gap-3">
-              <SidebarTrigger className="hidden md:inline-flex" />
-              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground md:hidden">A</div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{sectionTitles[section]}</p>
-                <p className="hidden text-[11px] text-muted-foreground sm:block">Personal signal workspace</p>
-              </div>
-            </div>
-          </header>
-
-          <main className="mx-auto w-full max-w-[1480px] px-4 py-6 sm:px-7 sm:py-8">
+      <div className="ax-app-shell">
+      <header className="ax-topbar">
+        <a className="ax-brand" href="#" onClick={(event) => { event.preventDefault(); setSection("overview"); }}>
+          <span className="ax-brand-mark">a<span>.</span></span>
+          <span className="ax-brand-copy"><strong>AXERSA</strong><small>DIABETES INTELLIGENCE</small></span>
+        </a>
+        <nav className="ax-nav" aria-label="Main navigation">
+          {navItems.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              className={cx("ax-nav-item", section === value && "is-active")}
+              aria-current={section === value ? "page" : undefined}
+              onClick={() => setSection(value)}
+            >
+              <Icon aria-hidden="true" />
+              <span>{value === "mission" ? "About" : value === "signals" ? "History" : value === "connections" ? "Sources" : value === "journal" ? "Context" : label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="ax-topbar-meta">
+          <span className={cx("ax-runtime-dot", runtime.connected && "is-online")} />
+          <span className="ax-topbar-runtime">{runtime.connected ? "LOCAL AI READY" : "LOCAL AI OFFLINE"}</span>
+          {authEnabled && <Button size="sm" variant="ghost" className="ax-signout" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
+        </div>
+      </header>
+                <main className="ax-main">
             <Tabs value={section} onValueChange={(value) => setSection(value as Section)} className="w-full">
-              <TabsList className="mb-6 grid h-auto w-full grid-cols-3 gap-1 rounded-lg border bg-muted/60 p-1 md:hidden">
-                {navItems.map(({ value, label }) => <TabsTrigger key={value} value={value} className="min-h-9 px-2 text-xs">{label}</TabsTrigger>)}
-              </TabsList>
-
               <TabsContent value="overview">
                 <PageTitle
                   eyebrow="AXERSA / PERSONAL SIGNAL RECORD"
@@ -887,9 +851,7 @@ export function App() {
             </footer>
             <p className="mt-2 max-w-4xl text-[10px] leading-5 text-muted-foreground">Axersa and Axi do not diagnose, classify measurements as safe or unsafe, recommend treatment, or make medication/insulin decisions. Synthetic demo data and model output are not for medical decisions.</p>
           </main>
-        </SidebarInset>
-      </div>
-      </SidebarProvider>
+    </div>
 
       <Dialog open={loginOpen} onOpenChange={setLoginOpen}>
         <DialogContent>
