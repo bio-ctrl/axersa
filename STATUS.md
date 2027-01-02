@@ -724,3 +724,12 @@ This verifies the provider refresh recovery, provider UX and design/security doc
 **Scope and boundaries:** Existing API routes, data contracts, provider authorization behavior, source provenance, and informational-only product limits were preserved. No new provider capability or clinical interpretation was introduced. No real health data or credentials were used. Changes are limited to `feat/ambient-context-score`; PR #1 remains open and unmerged; `main` remains unchanged.
 
 **Verification:** Source updates were committed successfully. React/Vite build, automated tests, and interactive browser/responsive QA are **pending**; this entry does not claim the redesign is verified or production-ready. Pull the feature branch in Codespaces before reviewing.
+
+
+**Signal visualization follow-up — 2027-01-02**
+
+- Added a separate HRV history chart beside glucose history on the Signal Explorer page. Each chart uses its own value scale and only plots the corresponding recorded observations; missing HRV history is shown as an explicit empty state.
+- Added source/provenance context to the signal panels and retained the informational-only boundary.
+- Implementation commit: `926c41842b7959f77d1c84c61ea46e549ec49cb7`.
+
+**Verification remains pending:** no local Codespaces build or interactive browser test has yet been run against these latest commits. The feature branch is the only target; `main` remains unchanged.
