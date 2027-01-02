@@ -679,3 +679,21 @@ This follow-up supersedes the earlier pending-CI note for the dashboard simplifi
 **Verification state:** GitHub Actions for this implementation commit: pending. Interactive browser QA and Xcode/device verification remain outstanding.
 
 **Boundaries:** Changes are on `feat/ambient-context-score` only. PR #1 remains open and unmerged; `main` is unchanged. No real user health data or provider credentials were used.
+
+
+### Dexcom OAuth refresh recovery — 2027-01-02
+
+**Implementation commit:** `13a117a3ff3566ab3c9e36d7ae109a700c4d42a1`.
+
+**Reliability changes**
+- Provider HTTP errors now retain the status code internally without exposing provider response bodies or account data.
+- Token bundles now require both an access token and a replacement refresh token; the code no longer silently falls back to a previously used single-use refresh token.
+- If refresh returns an invalid/unauthorized response, or omits the replacement refresh token, Axersa removes the unusable local token bundle and requires re-authorization.
+- A provider data request returning HTTP 401 now triggers one serialized refresh-and-retry. The retry is bounded to one attempt. A concurrent request that already rotated the token is reused rather than rotating it twice.
+- Added regression tests for missing refresh-token replacement and a Dexcom data-request 401 followed by rotated-token refresh and successful retry.
+
+**External evidence:** Dexcom's official OAuth documentation states that refresh tokens are single-use, a new token is issued on refresh, and a data-request 401 should cause refresh/retry. This code aligns its retry/token-replacement behavior with that contract. Live vendor credentials and account verification remain external gates.
+
+**Verification state:** GitHub Actions runs 131 (push) and 132 (pull request) are running against this code commit. The updated append-only status entry will be rechecked by CI on the resulting branch head.
+
+**Boundaries:** PR #1 remains open and unmerged; `main` is unchanged. All tests continue to use mocked provider responses; no real account data or credentials were used.
