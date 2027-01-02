@@ -1049,3 +1049,27 @@ The successful run validates the interactive editorial journey, animated signal 
 **Remaining validation:** Browser-interactive visual QA and desktop/mobile layout review remain outstanding. No deployment was made. No live provider, signed/on-device HealthKit app, live Muse model, clinical validity, HIPAA compliance, independent security certification, or production readiness is claimed.
 
 **Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. Main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
+
+### Typography and section-navigation correction — 2027-01-02
+
+**Product experience corrections**
+
+- Fixed the shared workspace navigation behavior. The active section is replaced in place by the controlled Tabs component, so changing tabs previously preserved the old document scroll offset and could clamp a shorter destination page to its bottom. A React layout effect now resets the viewport to the top after every section transition. This applies to the brand button, header navigation, Axi action, source CTAs, context links, walkthrough actions, and other controls that change the active section.
+- Kept the in-page “See how it works” action as an anchor scroll and aligned its target offset with the sticky header on desktop and mobile.
+- Replaced the missing-Inter dependency/fallback with a native cross-platform system font stack. Refined hero, page, section, walkthrough, and closing headings with more balanced line-height, less aggressive weight, and more restrained letter spacing.
+- Increased the readability of navigation, source labels, proof-strip captions, walkthrough copy, and supporting text without changing the meaning of any health data or source status.
+- Updated DESIGN.md with the new typography hierarchy, correct horizontal-navigation layout, and section-transition behavior.
+
+**Implementation commits**
+
+- 2bda7011ab228a56d9e632a8b5c6ac133ac007e0 — reset viewport after section transitions.
+- 73d1a58ae1aadcde18cee45f6fb85a50d6679ab2 — refine typography and sticky-header scroll targets.
+- 2f06c3cb7f34d522ec7e8956f8bbb3b720dd0e6e — document the typography and navigation standards.
+
+**Verification state**
+
+- GitHub Actions run [53242930726](https://github.com/bio-ctrl/axersa/actions/runs/53242930726) was in progress when this entry was appended. The dashboard production-build step had started; automated tests and boot-smoke had not yet reported a conclusion. No passing result is claimed until the run completes.
+- Interactive browser QA at desktop and mobile widths remains outstanding. The shared scroll-reset behavior is code-reviewed but has not yet been exercised in a live browser in this environment.
+- No deployment was made. No live provider connectivity, signed/on-device HealthKit app, live Muse runtime, clinical validity, HIPAA compliance, independent security certification, or production readiness is claimed.
+
+**Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
