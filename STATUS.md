@@ -807,3 +807,24 @@ The run validates the application code at `3d99b3c`. Subsequent changes through 
 **Verification:** React/TypeScript build, full automated tests, and interactive browser/responsive QA are pending. This entry makes no live-provider, live-Muse, clinical-validity, security-certification or production-readiness claim.
 
 **Repository boundary:** Feature branch only; PR #1 remains open and unmerged; `main` remains unchanged.
+
+
+### Biometric luxury refactor verification and final refinements — 2027-01-02
+
+**Final application commit verified:** `c8923a87b553ae3a6bc4258b8517399cebc2f959`.
+
+**Follow-up refinements**
+- Corrected nullable provider-source typing and removed an unused import after CI identified TypeScript build failures. Correction included in `93390b946d241af17f4c2589a0a2778bc2ada47f`.
+- Added contextual Axi prompts directly inside the record context strip (`0ed96c5edc709e67b9ebceed65c2659cb8bb1e1f)).
+- Added quiet styling for these inline prompt actions (`be9b4b5f7c5d0aaf2b8dc7c7650a9e92e2aebaa4`).
+- Labeled wearable sample freshness separately from the overall record snapshot freshness (`c8923a87b553ae3a6bc4258b8517399cebc2f959`).
+
+**GitHub Actions evidence:** [Push workflow run 53237517450](https://github.com/bio-ctrl/axersa/actions/runs/53237517450), run 178, completed successfully on the final application commit:
+- React/TypeScript/Vite production build: **passed**.
+- Python compilation and dashboard syntax checks: **passed**.
+- Automated test suite: **73 passed, 1 warning**.
+- FastAPI boot-smoke: **passed**.
+
+This CI run validates the application source at `c8923a8`. Interactive browser/responsive QA remains outstanding. No live Muse inference, live provider account, clinical validity, HIPAA compliance, independent security certification, or production readiness is claimed.
+
+**Repository boundary:** All changes are on `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged.
