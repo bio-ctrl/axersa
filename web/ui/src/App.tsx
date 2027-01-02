@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, ArrowUpRight, BrainCircuit, Check, ChevronRight, FileText,
+  Activity, ArrowUpRight, BrainCircuit, ChevronRight, FileText,
   Compass, LayoutDashboard, Link2, LogOut, ShieldCheck, Sparkles, Target, Waves
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -100,7 +100,7 @@ function ageLabel(value?: string) {
   if (minutes < 1440) return `${Math.floor(minutes / 60)}H AGO`;
   return `${Math.floor(minutes / 1440)}D AGO`;
 }
-function sourceLabel(value?: string) {
+function sourceLabel(value?: string | null) {
   return value ? value.replaceAll("_", " ").toUpperCase() : "SOURCE UNAVAILABLE";
 }
 function displayState(value?: string) {
