@@ -733,3 +733,27 @@ This verifies the provider refresh recovery, provider UX and design/security doc
 - Implementation commit: `926c41842b7959f77d1c84c61ea46e549ec49cb7`.
 
 **Verification remains pending:** no local Codespaces build or interactive browser test has yet been run against these latest commits. The feature branch is the only target; `main` remains unchanged.
+
+
+### AI-first diabetes experience and Axi product direction — 2027-01-02
+
+**Product direction:** Sharpened the user experience around the intended Axersa thesis: diabetes-first signal infrastructure with Axi as an assistive AI companion on top. The UI explains the separation between deterministic data handling and model-assisted navigation; it does not imply AI is a medical decision-maker.
+
+**Application changes**
+- Reframed the Overview hero around AI for diabetes data and the role of Axersa and Axi.
+- Added an AI signal-network visual connecting glucose, wearable, and context inputs to the Axi layer.
+- Added live local-model status to the Overview. When no model is detected, the UI says so and does not suggest that inference is available.
+- Added a direct route from the Overview to Axi and clearer messaging on local inference/no hosted fallback.
+- Reworked the Axi introduction to explain the signal foundation → organized record → assistive AI architecture.
+- Named Muse Glimmer 1.5 as a documented local-model target, while explicitly stating that it is not installed or running unless the runtime actually detects it.
+- Updated `docs/PRODUCT_VISION.md` with the AI architecture, local model direction, and product boundaries.
+
+**Implementation commits**
+- `cd954d645f44b27671f1b37dc62d9cfc5ad7a290` — AI-first Overview and Axi UX.
+- `ed8307e284c9a362b83825f1fab9a7e841460f3f` — icon import correction.
+- `3d99b3cad50b63a69b74fb2233e779941be709bf` — AI/network visual styling.
+- `f2677886d98e2ba234c074724d1c81838d1837ed` — AI product strategy documentation.
+
+**Evidence and limitations:** Existing local-only companion API behavior was preserved. No real health data, provider credentials, or external model calls were used for this UI/documentation work. Muse Glimmer 1.5 is a documented target only; live local inference is not claimed. React/Vite build, automated tests, and interactive browser QA are pending. No clinical validity, medical benefit, production security, or vendor connection claim is made.
+
+**Repository boundary:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged. `main` remains unchanged.
