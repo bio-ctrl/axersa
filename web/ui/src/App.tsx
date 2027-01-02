@@ -567,7 +567,7 @@ export function App() {
             <div className="ax-site-header-inner">
               <button type="button" className="ax-brand" onClick={() => setSection("overview")} aria-label="Axersa workspace">
                 <span className="ax-brand-mark">A<span>.</span></span>
-                <span className="ax-brand-copy"><strong>AXERSA</strong><small>METABOLIC SIGNAL INTELLIGENCE</small></span>
+                <span className="ax-brand-copy"><strong>AXERSA</strong><small>PERSONAL HEALTH INTELLIGENCE</small></span>
               </button>
               <nav className="ax-site-nav" aria-label="Main navigation">
                 {navItems.map(({ value, label }) => (
@@ -601,9 +601,9 @@ export function App() {
                   <div className="ax-data-canvas">
                     <div className="ax-dashboard-heading">
                       <Reveal className="ax-hero-copy">
-                        <p className="ax-dashboard-eyebrow">DIABETES-FIRST SIGNAL INTELLIGENCE</p>
+                        <p className="ax-dashboard-eyebrow">PERSONAL HEALTH INTELLIGENCE · DIABETES FIRST</p>
                         <h1>Your health data.<br /><span>Finally in context.</span></h1>
-                        <p className="ax-hero-description">Bring glucose, wearable signals, and the context you choose into one connected record. Every observation keeps its source and timestamp.</p>
+                        <p className="ax-hero-description">Start with the glucose and wearable data people already use. Axersa brings authorized observations and the context they choose into one source-attributed record—the foundation for connected-health products to build on.</p>
                         <div className="ax-hero-actions">
                           <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect your sources <Link2 className="size-3.5" /></Button>
                           <Button variant="outline" size="sm" onClick={() => document.querySelector(".ax-how-section")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See how it works <ArrowUpRight className="size-3.5" /></Button>
@@ -902,9 +902,9 @@ export function App() {
                 </div>
                 <Reveal className="ax-final-cta">
                   <div>
-                    <span>THE SIGNAL LAYER FOR CONNECTED HEALTH</span>
-                    <h2>Start with your data.<br /><em>See the whole picture.</em></h2>
-                    <p>Connect an authorized source and begin building a record that keeps observations, provenance, and your own context together.</p>
+                    <span>ONE CORE · TWO ROUTES TO MARKET</span>
+                    <h2>Useful for people.<br /><em>Buildable by others.</em></h2>
+                    <p>Give individuals a clear view of their own health information while developing the trusted signal infrastructure that connected-health products can integrate.</p>
                   </div>
                   <div className="ax-final-cta-actions">
                     <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect a source <ArrowUpRight className="size-3.5" /></Button>
@@ -915,9 +915,9 @@ export function App() {
 
               <TabsContent value="mission">
                 <PageTitle
-                  eyebrow="THE LONG GAME"
-                  title={<>Start with diabetes.<br /><span className="text-primary">Build the signal layer.</span></>}
-                  description="Build a product people trust today—and the signal infrastructure connected health products can build on tomorrow."
+                  eyebrow="THE COMPANY THESIS"
+                  title={<>Personal health intelligence.<br /><span className="text-primary">Starting with diabetes.</span></>}
+                  description="One consumer product and one underlying platform: help people make sense of their own records, while giving connected-health builders a trusted foundation to integrate."
                 />
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
                   <Card>
@@ -927,13 +927,13 @@ export function App() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <p className="text-lg font-medium leading-8 tracking-tight">
-                        Give people one clear, source-attributed view of glucose observations, wearable signals, and the context they choose to add—without making them piece their story together across disconnected apps.
+                        Give people one clear, source-attributed view of glucose observations, wearable signals, and the context they choose to add. Build the underlying data foundation so other health products can work with authorized observations without rebuilding the same connection and provenance layer.
                       </p>
                       <Separator />
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Our long-term vision</p>
                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                          Become a trusted, hardware-agnostic signal layer: permissioned connectors, normalized observations, preserved provenance, and developer tools that let other health products build on one dependable foundation.
+                          Become personal health intelligence infrastructure: a consumer experience people choose and a governed signal platform that health-product teams can integrate. The core is permissioned connectivity, normalized observations, preserved provenance, transparent context, and developer tools—released to external builders only after identity, consent, and tenant controls are ready.
                         </p>
                       </div>
                     </CardContent>
@@ -941,7 +941,7 @@ export function App() {
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" /> Why this could work</CardTitle>
-                      <CardDescription>The product thesis we intend to prove</CardDescription>
+                      <CardDescription>Why one consumer product and one platform can reinforce each other</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-4">
@@ -951,11 +951,11 @@ export function App() {
                         </div>
                         <div>
                           <p className="text-sm font-medium">Put context beside measurements</p>
-                          <p className="mt-1 text-xs leading-5 text-muted-foreground">Glucose, sleep, activity, and a person's own notes are more useful to review together than across disconnected apps—if users find the combined view clear and relevant.</p>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">Glucose, sleep, activity, and a person's own notes can be reviewed in one place. The product must prove that this context is genuinely useful, not assume that more data automatically creates value.</p>
                         </div>
                         <div>
                           <p className="text-sm font-medium">Make trust part of the product</p>
-                          <p className="mt-1 text-xs leading-5 text-muted-foreground">Source attribution, consent, explainable calculations, privacy controls, and auditability can distinguish a useful platform from another opaque score.</p>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">Source attribution, consent, explainable calculations, privacy controls, and auditability are the foundation of both the consumer experience and any future platform license—not optional enterprise add-ons.</p>
                         </div>
                       </div>
                     </CardContent>
@@ -996,7 +996,7 @@ export function App() {
                       <div>
                         <Badge variant="outline">Long term</Badge>
                         <p className="mt-2 text-sm font-medium">Build the trusted signal layer</p>
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">Expand integrations and developer or institutional capabilities only when reliability, user demand, privacy safeguards, and evidence justify the next step.</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">Expand the platform to validated digital-health partners and institutional customers only after repeat consumer value, live connector reliability, organization identity, tenant isolation, scoped credentials, consent, and security review are demonstrated.</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -1016,29 +1016,29 @@ export function App() {
                 <Card className="mt-4 ax-commercial-panel">
                   <CardHeader>
                     <CardTitle>One foundation. Multiple paths to scale.</CardTitle>
-                    <CardDescription>A commercial strategy to validate—not revenue or contracts already secured.</CardDescription>
+                    <CardDescription>One underlying core, two connected routes to market. This is the strategy to validate—not revenue or contracts already secured.</CardDescription>
                   </CardHeader>
                   <CardContent className="ax-commercial-grid">
                     <div className="ax-commercial-card">
                       <span>01 / PRODUCT</span>
-                      <h3>A product people choose.</h3>
-                      <p>Earn trust with a useful, clear diabetes-first experience built around a person's own data.</p>
+                      <h3>The daily product individuals choose.</h3>
+                      <p>Start with diabetes. Make it genuinely easier to connect glucose, wearable signals, and personal context in one understandable record.</p>
                     </div>
                     <div className="ax-commercial-card">
                       <span>02 / PLATFORM</span>
-                      <h3>Infrastructure others can build on.</h3>
-                      <p>Grow through permissioned connectors, APIs, SDKs, and platform partnerships.</p>
+                      <h3>The signal platform builders integrate.</h3>
+                      <p>Normalize authorized observations, preserve provenance, and expose governed APIs and SDKs after identity, consent, and tenant-security gates are met.</p>
                     </div>
                     <div className="ax-commercial-card">
                       <span>03 / ENTERPRISE</span>
-                      <h3>Contracts earned through proof.</h3>
-                      <p>Future enterprise licensing depends on reliability, measurable customer value, privacy safeguards, and independent security review.</p>
+                      <h3>Enterprise value earned through proof.</h3>
+                      <p>License dependable integrations and signal workflows to digital-health teams and institutions only after reliability, customer value, privacy safeguards, and independent security review are demonstrated.</p>
                     </div>
                   </CardContent>
                 </Card>
 
                 <Alert variant="info" className="mt-4">
-                  Today, Axersa is an engineering prototype. Provider workflows still need live account verification; the product has not established clinical validity or production security certification. It does not diagnose, recommend treatment or medication, or perform emergency triage. Big ambition is the direction; independently verified evidence decides what we can claim.
+                  Today, Axersa is an engineering prototype. Provider workflows still need live account verification; the public multi-tenant API, SDKs, clinical validity, and production security certification are not complete. Axersa does not diagnose, recommend treatment or medication, or perform emergency triage. Organizational products must never expose an individual's private health record to an employer or rank employees by health, stress, or readiness. Big ambition sets the direction; independently verified evidence decides what we can claim.
                 </Alert>
               </TabsContent>
 
