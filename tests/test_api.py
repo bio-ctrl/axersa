@@ -48,7 +48,14 @@ def test_health_and_static_dashboard_routes(tmp_path):
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
         assert health.json()["ledger_integrity"] is True
-        assert "The human signal" in client.get("/").text
+        home = client.get("/")
+        assert home.status_code == 200
+        assert "Axersa — Personal Health Intelligence" in home.text
+        assert '<div id="root"></div>' in home.text
+        assert 'type="module"' in home.text and '/assets/' in home.text and '.js' in home.text
+        legacy = client.get("/legacy")
+        assert legacy.status_code == 200
+        assert 'id="companion"' in legacy.text
 
 
 def test_cgm_and_wearable_ingestion_and_ledger_inspection(tmp_path):

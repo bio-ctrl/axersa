@@ -13,3 +13,8 @@ build/
 *.sqlite3-shm
 *.sqlite3-wal
 .DS_Store
+axersa-14-day-synthetic.json
+
+web/ui/node_modules/
+web/ui/dist/
+web/ui/package-lock.json
