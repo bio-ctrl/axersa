@@ -862,3 +862,17 @@ This CI run validates the application source at `c8923a8`. Interactive browser/r
 **Verification:** CI for the glass dashboard, chart, documentation, and responsive-header commits was still running at the time of this entry. No final verification result is claimed here. Interactive browser/responsive visual QA also remains outstanding.
 
 **Repository boundary:** Feature branch only. PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`.
+
+
+### Night Signal dashboard verification — 2027-01-02
+
+**Verified application commit:** `cf26ce1b2613b416d2256d815bc392d19cc8b00f`.
+
+**GitHub Actions pull-request run:** [run 53238836414](https://github.com/bio-ctrl/axersa/actions/runs/53238836414) completed successfully:
+- React 19 / TypeScript / Vite production build: **passed**.
+- Automated tests: **73 passed, 1 warning**.
+- FastAPI boot-smoke: **passed**. The run started Axersa on port 8765 and verified HTTP responses for `/api/health`, `/`, `/legacy`, `/ui-assets/index.html`, and `/api/ledger/verify` (`valid: true`).
+
+The successful run validates application source through `cf26ce1`. The later `STATUS.md` append does not change application source. Browser-interactive testing, responsive visual review, and chart interaction QA have not yet been performed. This CI result does not establish live provider connectivity, live Muse inference, clinical validity, HIPAA compliance, security certification, or production readiness.
+
+**Repository boundary:** Feature branch only. PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`.
