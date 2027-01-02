@@ -10,11 +10,11 @@ The visual reference is Meuze's live product website: a compact horizontal heade
 - **Surfaces:** large rounded panels, subtle shadows, clear spacing, and very few decorative borders. Remove the persistent left sidebar and redundant stacked status bars.
 - **Navigation:** one compact horizontal header with Workspace, Sources, Context, Vision, a concise Axi action, and truthful runtime/connection status.
 - **Typography:** bold, large, high-contrast system sans-serif headlines; plain-language section titles; prominent tabular readings; comfortable supporting text. Metadata stays secondary but readable.
-- **Composition:** an editorial product headline and explanation; a small proof strip populated only from the selected record and actual runtime; one dominant glucose record and time-series; compact supporting signals; recent context; and a full-width Axi companion panel below the record.
+- **Composition:** a compact horizontal header; an editorial hero with original animated signal artwork; proof points derived only from the selected record and actual runtime; a source-status strip; an interactive four-step walkthrough; the dominant glucose record and time-series; supporting wearable signals; recent context; a full-width Axi companion panel; and a closing source-connection action.
 - **Signal colors:** deep teal identifies glucose, purple identifies HRV, coral identifies heart rate, and indigo identifies sleep. These colors represent signal categories only; they must never imply a physiological status or treatment threshold.
 - **Charts:** keep Recharts and the existing continuous time axis. Use restrained area fills, legible ticks, clear units, and source/timestamp tooltips. Glucose and HRV remain on separate charts and scales.
 - **Product story:** explain the sequence from connecting authorized sources, to organizing observations, adding user-chosen context, and exploring the resulting record. Do not add unsupported product capabilities or fabricated metrics.
-- **Motion:** subtle state changes only. Respect prefers-reduced-motion.
+- **Motion:** use scroll-triggered fade/translate reveals, a cinematic signal-path draw-on, softly orbiting nodes, a restrained pulse on the real runtime indicator, and an animated transition when the four-step walkthrough changes. These motions clarify structure rather than simulate physiological events. Respect prefers-reduced-motion by disabling transforms, pulses, orbiting, and line-draw animations. No autoplaying medical signals or fabricated live data.
 - **Copy:** concise, confident, and specific. The ambition belongs in Vision; the daily workspace should help people understand their own record.
 
 ### Product and commercial narrative
@@ -25,11 +25,15 @@ Axersa starts with diabetes and aims to grow into a trusted signal-infrastructur
 
 The default screen has a simple visual order:
 
-1. **Workspace heading:** “Every signal. One connected picture.” One supporting sentence and a single History action.
+1. **Editorial hero:** “Your health data. Finally in context.” Explain the diabetes-first signal product and show original animated signal artwork with no invented values.
 2. **Primary record:** latest glucose observation, unit, source, freshness, exact recorded timestamp, and a time-scaled history chart.
 3. **Supporting signals:** compact HRV, heart-rate, and sleep observations, each with source and freshness.
 4. **Personal context:** a short preview of recent user-entered notes.
 5. **Axi panel:** a full-width conversational companion below the main record, with actual local-model status, session-only transcript, relevant prompts, and a composer.
+6. **Source strip:** list actual provider names and their actual connection/configuration states only. The strip must never imply an unconnected provider is live.
+7. **Four-step product story:** Connect, Organize, Add context, Explore. The active panel uses the real provider list, observation counts, timestamps, ambient notes, and local Axi runtime state; no synthetic patient readings are added.
+8. **Closing action:** invite the user to connect an authorized source, while retaining the explicit engineering-prototype and clinical/security boundaries.
+
 
 Keep the record visually dominant. Remove duplicated “current record” boxes, decorative KPI cards, repeated runtime panels, separate explanations that repeat Axi, and multiple copies of the same safety statement.
 
