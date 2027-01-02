@@ -600,10 +600,16 @@ export function App() {
                       </p>
                       <div className="axi-inline-footer">
                         <span>Deterministic record explanation · Not a medical interpretation</span>
-                        <Button variant="ghost" size="sm" onClick={() => {
-                          setChatInput("Summarize the sources, timestamps, and missing fields in this record.");
-                          setSection("axi");
-                        }}>Explore with Axi <ArrowUpRight className="size-3.5" /></Button>
+                        <div className="axi-inline-actions">
+                          <Button variant="ghost" size="sm" onClick={() => {
+                            setChatInput("Summarize the sources and timestamps in this record.");
+                            setSection("axi");
+                          }}>Ask about sources</Button>
+                          <Button variant="ghost" size="sm" onClick={() => {
+                            setChatInput("Which fields are missing or incomplete in this record?");
+                            setSection("axi");
+                          }}>Review missing fields</Button>
+                        </div>
                       </div>
                     </section>
 
