@@ -9,7 +9,7 @@ The visual reference is Meuze's live product website: a compact horizontal heade
 - **Canvas:** warm off-white (#F7F7F3) with crisp white panels.
 - **Surfaces:** large rounded panels, subtle shadows, clear spacing, and very few decorative borders. Remove the persistent left sidebar and redundant stacked status bars.
 - **Navigation:** one compact horizontal header with Workspace, Sources, Context, Vision, a concise Axi action, and truthful runtime/connection status.
-- **Typography:** use the native system UI font stack (`-apple-system`, `Segoe UI Variable`, `Segoe UI`, `system-ui`) so the product does not depend on a missing external font. Display headlines use balanced line breaks, deliberate weight, open leading, and restrained tracking—not ultra-heavy weights or compressed letter spacing. Body copy and workflow descriptions stay comfortably readable; metadata remains secondary without dropping below a legible size.
+- **Typography:** use the native system UI font stack (`-apple-system`, `Segoe UI Variable`, `Segoe UI`, `system-ui`) so the product does not depend on a missing external font. Display headlines use balanced line breaks, deliberate weight, open leading, and restrained tracking—not ultra-heavy weights or compressed letter spacing. The hero description sits slightly farther below the headline, with a dedicated readable type treatment. Body copy and workflow descriptions stay comfortably readable; metadata remains secondary without dropping below a legible size.
 - **Composition:** a compact horizontal header; an editorial hero with original animated signal artwork; proof points derived only from the selected record and actual runtime; a source-status strip; an interactive four-step walkthrough; the dominant glucose record and time-series; supporting wearable signals; recent context; a full-width Axi companion panel; and a closing source-connection action.
 - **Signal colors:** deep teal identifies glucose, purple identifies HRV, coral identifies heart rate, and indigo identifies sleep. These colors represent signal categories only; they must never imply a physiological status or treatment threshold.
 - **Charts:** keep Recharts and the existing continuous time axis. Use restrained area fills, legible ticks, clear units, and source/timestamp tooltips. Glucose and HRV remain on separate charts and scales.
@@ -25,7 +25,7 @@ Axersa starts with diabetes and aims to grow into a trusted signal-infrastructur
 
 The default screen has a simple visual order:
 
-1. **Editorial hero:** “Your health data. Finally in context.” Explain the diabetes-first signal product and show original animated signal artwork with no invented values.
+1. **Editorial hero:** “Your health data. Finally in context.” Supporting copy: “Bring glucose, wearable signals, and the context you choose into one connected record. Every observation keeps its source and timestamp.” Show original animated signal artwork with no invented values.
 2. **Primary record:** latest glucose observation, unit, source, freshness, exact recorded timestamp, and a time-scaled history chart.
 3. **Supporting signals:** compact HRV, heart-rate, and sleep observations, each with source and freshness.
 4. **Personal context:** a short preview of recent user-entered notes.
@@ -59,7 +59,7 @@ Synthetic demo observations must remain clearly labeled as synthetic. Missing va
 - Axi remains docked beside the record canvas. On narrow screens it moves below the chart.
 - Conversation is session-only and is not written to the audit ledger.
 - Suggested prompts focus on sources, timestamps, units, descriptive labels, and missing fields.
-- Show a model name only when `/api/companion/status` reports a connected local runtime.
+- Show a model name only when `/api/companion/status` reports a connected local runtime. Do not show an attention-grabbing “AXI OFFLINE” status badge in the global header; retain runtime availability details inside the Axi experience where they help explain why chat is or is not available.
 - Muse Glimmer 1.5 remains a documented target unless the actual runtime reports it. No hosted-model fallback is represented.
 - Local runtime availability is not evidence of clinical validity or model quality.
 
