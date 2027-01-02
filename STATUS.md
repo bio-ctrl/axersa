@@ -940,3 +940,19 @@ The successful run validates application source through `cf26ce1`. The later `ST
 - Apple HealthKit remains a native-bridge foundation only; a completed signed Xcode target, authenticated mobile upload flow, and on-device verification are still not claimed.
 
 **Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. Main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
+
+
+### Light workspace CI verification — 2027-01-02
+
+**Verified application commit:** 80d0917af91f736439bc391c10f33db4e15c9f52.
+
+**GitHub Actions evidence:** [run 53240887084](https://github.com/bio-ctrl/axersa/actions/runs/53240887084), run 218, completed with conclusion **success**:
+- React / TypeScript / Vite production build: **passed**.
+- Automated test job: **passed**.
+- FastAPI boot-smoke job: **passed**.
+
+The run validates the UI source through the named application commit. The subsequent DESIGN.md and STATUS.md commits are documentation-only. It does not establish visual correctness in an interactive browser, live provider connectivity, a signed/on-device HealthKit app, clinical validity, HIPAA compliance, independent security certification, or production readiness.
+
+**Remaining validation:** Desktop and mobile browser visual QA still needs to be performed in the Codespace. No deployment was made as part of this change.
+
+**Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. Main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
