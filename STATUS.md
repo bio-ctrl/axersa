@@ -713,3 +713,14 @@ This follow-up supersedes the earlier pending-CI note for the dashboard simplifi
 This verifies the provider refresh recovery, provider UX and design/security documentation code paths covered by CI. It does not establish interactive visual QA, a live Dexcom vendor account, provider approval, a compiled/signed iOS app, HealthKit device authorization, mobile upload, clinical validity or production security certification.
 
 **Repository boundary:** This verification applies to the feature branch. PR #1 remains open and unmerged; `main` remains unchanged. Local Codespaces must pull `feat/ambient-context-score` to receive these commits and the latest `STATUS.md`.
+
+
+### Axersa command-center and Axi visual redesign — 2027-01-02
+
+**Implementation commits:**
+- `a37664e6350277f7f423a3f795fa9a2b44e5499d` — redesigned the Overview hero into a high-contrast signal-intelligence command center, with direct navigation to Connections and Signal History, selected-workspace context, and visible connected-source count; refreshed the Axi introduction with explicit local-model/session status.
+- `436a0fac5326fc95755722b8407f648ed3c19077` — added responsive command-center and Axi visual styling, including reduced-motion fallbacks.
+
+**Scope and boundaries:** Existing API routes, data contracts, provider authorization behavior, source provenance, and informational-only product limits were preserved. No new provider capability or clinical interpretation was introduced. No real health data or credentials were used. Changes are limited to `feat/ambient-context-score`; PR #1 remains open and unmerged; `main` remains unchanged.
+
+**Verification:** Source updates were committed successfully. React/Vite build, automated tests, and interactive browser/responsive QA are **pending**; this entry does not claim the redesign is verified or production-ready. Pull the feature branch in Codespaces before reviewing.
