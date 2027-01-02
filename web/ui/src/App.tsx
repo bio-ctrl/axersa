@@ -504,58 +504,40 @@ export function App() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="ax-app-shell">
-        <aside className="ax-sidebar">
-          <button type="button" className="ax-brand" onClick={() => setSection("overview")} aria-label="Axersa overview">
-            <span className="ax-brand-mark">A<span>.</span></span>
-            <span className="ax-brand-copy"><strong>AXERSA</strong><small>METABOLIC SIGNAL INTELLIGENCE</small></span>
-          </button>
-
-          <div className="ax-sidebar-divider" />
-          <div className="ax-sidebar-section">
-            <p className="ax-sidebar-label">WORKSPACE</p>
-            <nav className="ax-nav" aria-label="Main navigation">
-              {navItems.map(({ value, label, icon: Icon }) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={cx("ax-nav-item", section === value && "is-active")}
-                  aria-current={section === value ? "page" : undefined}
-                  onClick={() => setSection(value)}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{label}</span>
-                  {section === value && <span className="ax-nav-indicator" aria-hidden="true" />}
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          <div className="ax-sidebar-spacer" />
-          <div className="ax-sidebar-runtime ax-sidebar-runtime-compact">
-            <div className="ax-sidebar-runtime-head">
-              <span className={cx("ax-runtime-dot", runtime.connected && "is-online")} />
-              <span>{runtime.connected ? "LOCAL MODEL READY" : "LOCAL MODEL OFFLINE"}</span>
-            </div>
-            <small>{runtime.connected ? (runtime.model || runtime.runtime || "Loopback inference") : "Waiting for local inference"}</small>
-          </div>
-        </aside>
-
         <section className="ax-workspace">
-          <header className="ax-topbar">
-            <div className="ax-topbar-leading">
-              <span className="ax-topbar-kicker">AXERSA / SIGNAL INTELLIGENCE</span>
-              <span className="ax-topbar-current">{sectionTitles[section]}</span>
-            </div>
-            <div className="ax-topbar-actions">
-              <div className={cx("ax-topbar-status", runtime.connected && "is-connected")}>
-                <span className={cx("ax-runtime-dot", runtime.connected && "is-online")} />
-                <span>{runtime.connected ? (runtime.model || "LOCAL MODEL CONNECTED") : "LOCAL MODEL OFFLINE"}</span>
+          <header className="ax-site-header">
+            <div className="ax-site-header-inner">
+              <button type="button" className="ax-brand" onClick={() => setSection("overview")} aria-label="Axersa workspace">
+                <span className="ax-brand-mark">A<span>.</span></span>
+                <span className="ax-brand-copy"><strong>AXERSA</strong><small>METABOLIC SIGNAL INTELLIGENCE</small></span>
+              </button>
+              <nav className="ax-site-nav" aria-label="Main navigation">
+                {navItems.map(({ value, label }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={cx("ax-site-nav-item", section === value && "is-active")}
+                    aria-current={section === value ? "page" : undefined}
+                    onClick={() => setSection(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <div className="ax-site-actions">
+                <div className={cx("ax-live-chip", runtime.connected && "is-connected")}>
+                  <span className={cx("ax-runtime-dot", runtime.connected && "is-online")} />
+                  <span>{runtime.connected ? "AXI AVAILABLE" : "AXI OFFLINE"}</span>
+                </div>
+                <div className="ax-live-chip ax-source-chip">
+                  <Link2 aria-hidden="true" />
+                  <span>{providers.filter((provider) => provider.connected).length} connected</span>
+                </div>
+                <Button variant="outline" size="sm" className="ax-site-axi" onClick={() => setSection("axi")}>
+                  <Sparkles className="size-3.5" /> Ask Axi
+                </Button>
+                {authEnabled && <Button size="sm" variant="ghost" className="ax-topbar-signout" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
               </div>
-              <div className="ax-topbar-pill">
-                <Link2 aria-hidden="true" />
-                <span>{providers.filter((provider) => provider.connected).length} SOURCES CONNECTED</span>
-              </div>
-              {authEnabled && <Button size="sm" variant="ghost" className="ax-topbar-signout" onClick={() => void logout()} disabled={busy !== ""}><LogOut className="size-3.5" /> Sign out</Button>}
             </div>
           </header>
           <main className="ax-main">
@@ -566,10 +548,35 @@ export function App() {
                     <div className="ax-dashboard-heading">
                       <div>
                         <p className="ax-dashboard-eyebrow">THE SIGNAL LAYER FOR METABOLIC HEALTH</p>
-                        <h1>Every signal. One connected picture.</h1>
-                        <p>Glucose, wearable observations, and personal context—organized in one clear record with the source and timestamp behind every signal. Built to start with diabetes and grow into infrastructure connected health products can build on.</p>
+                        <h1>Every signal.<br /><span>One connected picture.</span></h1>
+                        <p>Glucose, wearable observations, and the context you choose to add—together in one clear record, with the source and timestamp behind every signal.</p>
+                        <div className="ax-hero-actions">
+                          <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect a source <Link2 className="size-3.5" /></Button>
+                          <Button variant="outline" size="sm" onClick={() => setSection("signals")}>Explore signal history <ArrowUpRight className="size-3.5" /></Button>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm" onClick={() => setSection("signals")}>History <ArrowUpRight className="size-3.5" /></Button>
+                      <div className="ax-hero-aside">
+                        <span>BUILT AROUND YOUR RECORD</span>
+                        <strong>Observe. Organize. Understand.</strong>
+                        <p>Keep the raw observation, original source, unit, timestamp, and context together.</p>
+                      </div>
+                    </div>
+                    <div className="ax-proof-strip" aria-label="Current record overview">
+                      <div>
+                        <span>GLUCOSE OBSERVATIONS</span>
+                        <strong className="tabular-nums">{current ? timeline.glucose.length.toLocaleString() : "—"}</strong>
+                        <small>Recorded samples</small>
+                      </div>
+                      <div>
+                        <span>CONNECTED SOURCES</span>
+                        <strong className="tabular-nums">{current ? providers.filter((provider) => provider.connected).length : "—"}</strong>
+                        <small>Authorized connections</small>
+                      </div>
+                      <div>
+                        <span>AXI · LOCAL COMPANION</span>
+                        <strong>{runtime.connected ? "Available" : "Offline"}</strong>
+                        <small>{runtime.connected ? (runtime.model || "Local runtime connected") : "No hosted fallback"}</small>
+                      </div>
                     </div>
                     {notice && <Alert variant="info" className="mb-5">{notice}</Alert>}
                     {!current && (
