@@ -757,3 +757,11 @@ This verifies the provider refresh recovery, provider UX and design/security doc
 **Evidence and limitations:** Existing local-only companion API behavior was preserved. No real health data, provider credentials, or external model calls were used for this UI/documentation work. Muse Glimmer 1.5 is a documented target only; live local inference is not claimed. React/Vite build, automated tests, and interactive browser QA are pending. No clinical validity, medical benefit, production security, or vendor connection claim is made.
 
 **Repository boundary:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged. `main` remains unchanged.
+
+
+### AI-first UI build feedback and correction — 2027-01-02
+
+- Initial UI commit CI run 147 / 148 failed during the TypeScript build because the new Axi architecture panel referenced the `Database` icon without importing it.
+- Added the missing import in `ed8307e284c9a362b83825f1fab9a7e841460f3f`. The correction is included in the current branch head.
+- CI runs 149–155 were observed running during this status update. Final build/test conclusions are intentionally not claimed here.
+- No runtime, data, provider, or clinical behavior changed as part of this correction.
