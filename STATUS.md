@@ -1151,3 +1151,54 @@ The fundraising thesis was sharpened to match the founder's explicit ambition:
 - This is an intentionally ambitious founder target, not an NVIDIA commitment, valuation, offer, or evidence of contact. The case must be earned through product reliability, real user and buyer evidence, a measurable NVIDIA-specific technical advantage, and credible privacy/security readiness.
 - Updated `docs/fundraising/NVIDIA_STRATEGIC_FUNDING_THESIS.md` in commit `455481ac69312784afb82e32c52eba1a5613ac22`.
 - No product code or `main` branch changes were made. PR #1 remains open and unmerged.
+
+
+## WHOOP-style product proof and ecosystem execution — 2027-01-01
+
+**Strategic reset**
+- The NVIDIA/NVentures fundraising track is now **parked** as a historical internal strategy document. It is not an active investor target or product positioning.
+- Axersa's immediate execution sequence is: prove one trustworthy product workflow, earn real user feedback, build diabetes ecosystem relationships, and prepare the developer platform only after identity and tenant authorization are safe.
+- The $10M NVIDIA thesis is not part of the Axersa customer-facing product, website, workspace, or public product narrative.
+
+**Product proof and usability package**
+- Added `docs/validation/60_DAY_PRODUCT_PROOF_SPRINT.md`: an eight-week sequence to verify one authorized provider workflow, measure usability and repeat use, produce a factual evidence packet, and make a pilot/API go-no-go decision.
+- Added `docs/validation/USABILITY_AND_CUSTOMER_DISCOVERY_GUIDE.md`: non-clinical discovery script, synthetic-data tasks, metrics, and privacy guardrails.
+- The initial usability cycle is scoped to synthetic records and adults. It does not ask participants to upload personal health records or claim a clinical study or outcome.
+
+**Institutional ecosystem package**
+- Added `docs/partnerships/AXERSA_DESIGN_PARTNER_BRIEF.md`: a factual product overview and a narrow request for workflow feedback; no investment, endorsement, patient-data access, or clinical partnership is implied.
+- Added `docs/partnerships/ECOSYSTEM_AND_PARTNER_MAP.md` with evidence-based outreach paths for T1D Exchange, Tidepool, Techstars Healthtech Pre-Accelerator (2027), Health Wildcatters (Dallas), and the ADA Innovation Challenge watchlist.
+- The map distinguishes research collaboration, interoperability discussion, accelerator application, and an actual commercial partnership. None is recorded as contacted or secured.
+- External program details were checked against official pages on 2027-01-01:
+  - T1D Exchange research partners: https://t1dexchange.org/research-partners
+  - Tidepool data platform and partner integration: https://www.tidepool.org/data-platform and https://dev-docs.tidepool.org/docs/partner-integration
+  - Techstars Healthtech Pre-Accelerator 2027: https://www.techstars.com/techstars-healthtech-pre-accelerator
+  - Health Wildcatters accelerator: https://www.healthwildcatters.com/accelerator/
+  - ADA 2026 Innovation Challenge announcement: https://diabetes.org/newsroom/press-releases/american-diabetes-association-announces-winners-innovation-challenge-0
+
+**Developer platform architecture**
+- Added `docs/platform/DEVELOPER_PLATFORM_V1_ARCHITECTURE.md`: proposed versioned observation/context/source APIs, organization-scoped credentials, explicit scopes, idempotency, pagination, audit, and release gates.
+- **No public multi-tenant /v1 API has been enabled.** Existing application authentication is a single-admin gate. A subject_id is not an authorization boundary. Public developer access remains blocked until account identity, organization/tenant isolation, subject ownership, consent, credential scopes, and cross-tenant adversarial tests are implemented.
+- SDK work is deliberately sequenced after the API contract is validated with prospective integration partners.
+
+**Company readiness**
+- Added `docs/company/60_DAY_COMPANY_READINESS_PLAN.md` with a target two-month founder, legal/governance, product, ecosystem, and platform preparation sequence.
+- Any company formation, ownership, equity, banking, contracts, accelerator obligations, or investment arrangements require appropriate adult and qualified legal/financial review because the founder is under 18.
+
+**Engineering test coverage**
+- Added `tests/test_provider_api.py` with route-level coverage for:
+  - configured versus actually connected provider status;
+  - Oura OAuth start, PKCE challenge, callback, encrypted token persistence, state replay rejection, and disconnect;
+  - Dexcom sandbox sync, mmol/L normalization, source/timestamp preservation, and idempotent replay;
+  - provider routes behind the configured admin session.
+- These are mocked-provider HTTP integration tests, not proof of live Dexcom/Oura accounts or vendor authorization.
+
+**NVIDIA track status**
+- Updated `docs/fundraising/NVIDIA_STRATEGIC_FUNDING_THESIS.md` to mark it PARKED and historical/internal only. It is not current outreach material.
+
+**Verification and repository boundary**
+- New documentation and test files are committed on `feat/ambient-context-score`; the latest PR head at this append is recorded by GitHub as the active branch commit.
+- Existing branch CI for the prior application head `488c17882a037733b88a3163a8513321722b5431` passed both push and PR runs: [53246042689](https://github.com/bio-ctrl/axersa/actions/runs/53246042689) and [53246044570](https://github.com/bio-ctrl/axersa/actions/runs/53246044570).
+- The new provider route test file and documentation changes require fresh CI; **no post-change CI pass is claimed here**.
+- No live provider verification, real-user pilot, clinical study, institutional contact, partnership, external deployment, public developer API, company incorporation, or investment has been completed or claimed.
+- PR #1 remains open and unmerged. `main` remains unchanged.
