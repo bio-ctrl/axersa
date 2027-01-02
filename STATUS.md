@@ -1111,3 +1111,33 @@ This validates the software build and automated tests for the named application 
 - Interactive visual QA and deployment have not been performed.
 
 **Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
+
+
+### NVIDIA strategic funding thesis — $10M target — 2027-01-01
+
+**Strategic direction**
+- Set a **$10,000,000 fundraising target** for a future Axersa financing round, with NVIDIA considered as a potential strategic investor or anchor participant. This is a founder target, not a committed round, valuation, offer, or confirmed NVIDIA discussion.
+- Distinguished NVIDIA Inception (startup ecosystem support) from NVentures (NVIDIA's venture-capital arm). Neither participation nor investment is assumed.
+- Documented the product/technology thesis around permissioned health-signal infrastructure, applied AI, local/edge inference, digital biology, and a benchmarkable developer-platform opportunity.
+- Recorded the proposed use-of-proceeds categories and the product, user, technical, NVIDIA-specific, commercial, and trust milestones needed to earn a $10M ask.
+- Added a factual assessment of NVIDIA's current export-control and geopolitical pressure. The strategy explicitly does not portray NVIDIA as financially distressed or Axersa as a rescue opportunity.
+
+**External source checks current at the time of writing**
+- NVIDIA Q3 FY2027 Form 10-Q (quarter ended October 25, 2026): https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm
+- Reuters, January 1, 2027, U.S. chip-control legislation: https://www.reuters.com/legal/government/us-chip-curbs-china-set-become-law-risking-renewed-trade-tensions-2027-01-01/
+- NVentures investment focus and portfolio support: https://www.nventures.ai/
+
+**Repository changes**
+- Added `docs/fundraising/NVIDIA_STRATEGIC_FUNDING_THESIS.md` in commit `013a33f7d1f196e4b2bdd789a9a233c8543314c7`.
+- This is a strategy/documentation change only. No application code, provider integration, NVIDIA partnership, company incorporation, fundraising outreach, or live NVIDIA benchmark was created or claimed.
+
+**Evidence and readiness boundary**
+- The current codebase has a FastAPI service, React/Vite dashboard, SQLite-backed signal/audit infrastructure, normalized ingestion paths, Dexcom/Oura OAuth implementations with mocked integration tests, and a local-first Axi adapter. These implementation statements remain bounded by README.md and the existing test record.
+- No live production provider authorization, NVIDIA hardware integration/benchmark, paying customer, signed partner, clinical validation, HIPAA assessment, SOC 2, independent security certification, or production readiness is claimed.
+- A serious $10M raise requires stronger evidence: live authorized data flows, reliability, repeat usage, credible design partners, willingness to pay, measured NVIDIA-specific value, appropriate company/governance documents, and independent privacy/security review.
+- Formal company and financing steps require appropriate adult, legal, and financial review.
+
+**Verification and repository boundary**
+- Before this documentation commit, feature head `6cee5fc47bc09687be8d8e86b48f1ce25b34aa73` had successful GitHub Actions runs [53243507722](https://github.com/bio-ctrl/axersa/actions/runs/53243507722) (push) and [53243511657](https://github.com/bio-ctrl/axersa/actions/runs/53243511657) (pull request). Both ran the React dashboard build, Python compilation, JavaScript syntax check, automated test job, and FastAPI boot-smoke successfully.
+- The documentation change requires a fresh CI run; no post-change CI result is claimed in this entry.
+- Work remains on `feat/ambient-context-score`. PR #1 remains open and unmerged. `main` remains unchanged.
