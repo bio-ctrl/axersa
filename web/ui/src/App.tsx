@@ -583,10 +583,6 @@ export function App() {
                 ))}
               </nav>
               <div className="ax-site-actions">
-                <div className={cx("ax-live-chip", runtime.connected && "is-connected")}>
-                  <span className={cx("ax-runtime-dot", runtime.connected && "is-online")} />
-                  <span>{runtime.connected ? "AXI AVAILABLE" : "AXI OFFLINE"}</span>
-                </div>
                 <div className="ax-live-chip ax-source-chip">
                   <Link2 aria-hidden="true" />
                   <span>{providers.filter((provider) => provider.connected).length} connected</span>
@@ -607,7 +603,7 @@ export function App() {
                       <Reveal className="ax-hero-copy">
                         <p className="ax-dashboard-eyebrow">DIABETES-FIRST SIGNAL INTELLIGENCE</p>
                         <h1>Your health data.<br /><span>Finally in context.</span></h1>
-                        <p>Bring glucose observations, wearable signals, and the context you choose to add into one clear, source-attributed record.</p>
+                        <p className="ax-hero-description">Bring glucose, wearable signals, and the context you choose into one connected record. Every observation keeps its source and timestamp.</p>
                         <div className="ax-hero-actions">
                           <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect your sources <Link2 className="size-3.5" /></Button>
                           <Button variant="outline" size="sm" onClick={() => document.querySelector(".ax-how-section")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See how it works <ArrowUpRight className="size-3.5" /></Button>
@@ -669,8 +665,8 @@ export function App() {
                       </div>
                       <div>
                         <span>AXI · LOCAL COMPANION</span>
-                        <strong>{runtime.connected ? "Available" : "Offline"}</strong>
-                        <small>{runtime.connected ? (runtime.model || "Local runtime connected") : "No hosted fallback"}</small>
+                        <strong>{runtime.connected ? "Available" : "Not connected"}</strong>
+                        <small>{runtime.connected ? (runtime.model || "Local runtime connected") : "Connect a local model to enable Axi"}</small>
                       </div>
                     </div>
                     <Reveal className="ax-source-band">
