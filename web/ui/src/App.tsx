@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, ArrowUpRight, BrainCircuit, Check, Database, ChevronRight, CircleHelp, FileText, HeartPulse,
-  Compass, LayoutDashboard, Link2, LogOut, Moon, ShieldCheck, Sparkles, Target, Waves
+  Activity, ArrowUpRight, BrainCircuit, Check, ChevronRight, FileText,
+  Compass, LayoutDashboard, Link2, LogOut, ShieldCheck, Sparkles, Target, Waves
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -749,7 +749,7 @@ export function App() {
                   <section className="signal-history-panel">
                     <div className="signal-history-panel-heading">
                       <div><p className="signal-eyebrow">01 / PRIMARY SIGNAL</p><h2>Glucose</h2><p>{timeline.glucose.length} recorded observations</p></div>
-                      <span className="provenance-tag">{sourceLabel(glucose.source)}</span>
+                      <span className="provenance-tag">{sourceLabel(latestGlucosePoint?.source || glucose.source)} · {ageLabel(latestGlucosePoint?.timestamp)}</span>
                     </div>
                     <TrendChart timeline={timeline} />
                     <p className="signal-footnote">Historical observations only. This chart does not assign clinical ranges or forecast values.</p>
@@ -757,7 +757,7 @@ export function App() {
                   <section className="signal-history-panel">
                     <div className="signal-history-panel-heading">
                       <div><p className="signal-eyebrow">02 / WEARABLE SIGNAL</p><h2>Heart rate variability</h2><p>{timeline.hrv.length} recorded observations</p></div>
-                      <span className="provenance-tag">{sourceLabel(wearable.source)}</span>
+                      <span className="provenance-tag">{sourceLabel(latestHrvPoint?.source || wearable.source)} · {ageLabel(latestHrvPoint?.timestamp)}</span>
                     </div>
                     <WearableTrendChart timeline={timeline} />
                     <p className="signal-footnote">Wearable observations as received. No readiness or recovery rating is inferred.</p>
