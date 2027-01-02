@@ -45,13 +45,18 @@ type CompanionRuntime = { connected: boolean; model?: string | null; runtime?: s
 type Section = "overview" | "mission" | "signals" | "axi" | "connections" | "journal";
 
 const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[] = [
-  { value: "overview", label: "Overview", icon: LayoutDashboard },
-  { value: "mission", label: "Our mission", icon: Compass },
-  { value: "signals", label: "Signal history", icon: Waves },
-  { value: "axi", label: "Axi", icon: BrainCircuit },
-  { value: "connections", label: "Connections", icon: Link2 },
-  { value: "journal", label: "Journal", icon: FileText }
+  { value: "overview", label: "Workspace", icon: LayoutDashboard },
+  { value: "connections", label: "Sources", icon: Link2 },
+  { value: "journal", label: "Context", icon: FileText }
 ];
+const sectionTitles: Record<Section, string> = {
+  overview: "Workspace",
+  mission: "Product vision",
+  signals: "Signal history",
+  axi: "Axi",
+  connections: "Sources",
+  journal: "Context"
+};
 
 function cookieValue(name: string) {
   const row = document.cookie.split("; ").find((part) => part.startsWith(name + "="));
@@ -517,7 +522,7 @@ export function App() {
                   onClick={() => setSection(value)}
                 >
                   <Icon aria-hidden="true" />
-                  <span>{value === "mission" ? "Product vision" : value === "signals" ? "Signal history" : value === "connections" ? "Data sources" : value === "journal" ? "Personal context" : label}</span>
+                  <span>{label}</span>
                   {section === value && <span className="ax-nav-indicator" aria-hidden="true" />}
                 </button>
               ))}
@@ -525,25 +530,20 @@ export function App() {
           </div>
 
           <div className="ax-sidebar-spacer" />
-          <div className="ax-sidebar-runtime">
+          <div className="ax-sidebar-runtime ax-sidebar-runtime-compact">
             <div className="ax-sidebar-runtime-head">
               <span className={cx("ax-runtime-dot", runtime.connected && "is-online")} />
               <span>{runtime.connected ? "LOCAL MODEL READY" : "LOCAL MODEL OFFLINE"}</span>
             </div>
-            <p>{runtime.connected ? (runtime.model || runtime.runtime || "Loopback inference connected") : "Waiting for a supported loopback inference runtime."}</p>
-            <small>NO HOSTED FALLBACK</small>
-          </div>
-          <div className="ax-sidebar-footnote">
-            <span>AXERSA / 01</span>
-            <span>INFORMATIONAL PROTOTYPE</span>
+            <small>{runtime.connected ? (runtime.model || runtime.runtime || "Loopback inference") : "Waiting for local inference"}</small>
           </div>
         </aside>
 
         <section className="ax-workspace">
           <header className="ax-topbar">
             <div className="ax-topbar-leading">
-              <span className="ax-topbar-kicker">PERSONAL SIGNAL WORKSPACE</span>
-              <span className="ax-topbar-current">{navItems.find((item) => item.value === section)?.label || "Overview"}</span>
+              <span className="ax-topbar-kicker">AXERSA / PERSONAL SIGNALS</span>
+              <span className="ax-topbar-current">{sectionTitles[section]}</span>
             </div>
             <div className="ax-topbar-actions">
               <div className={cx("ax-topbar-status", runtime.connected && "is-connected")}>
@@ -562,12 +562,14 @@ export function App() {
               <TabsContent value="overview">
                 <div className="ax-overview-layout">
                   <div className="ax-data-canvas">
-                    <PageTitle
-                      eyebrow="AXERSA / PERSONAL SIGNAL RECORD"
-                      title={<>Your data,<br /><span className="font-normal">connected.</span></>}
-                      description="A clearer view across the signals and personal context you choose to bring together."
-                      action={<span className="quiet-meta">{providers.filter((provider) => provider.connected).length} connected sources</span>}
-                    />
+                    <div className="ax-dashboard-heading">
+                      <div>
+                        <p className="ax-dashboard-eyebrow">YOUR SIGNAL WORKSPACE</p>
+                        <h1>Your signals, in context.</h1>
+                        <p>Glucose, wearable observations, and personal context in one clear view.</p>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => setSection("signals")}>History <ArrowUpRight className="size-3.5" /></Button>
+                    </div>
                     {notice && <Alert variant="info" className="mb-5">{notice}</Alert>}
                     {!current && (
                       <div className="record-empty">
@@ -581,7 +583,7 @@ export function App() {
                         <section className="signal-primary" aria-labelledby="primary-signal-title">
                           <div className="signal-primary-header">
                             <div>
-                              <p className="signal-eyebrow">PRIMARY STREAM / CONTINUOUS</p>
+                              <p className="signal-eyebrow">GLUCOSE STREAM</p>
                               <h2 id="primary-signal-title" className="signal-primary-name">Glucose</h2>
                             </div>
                             <div className="provenance-tag">
@@ -605,12 +607,12 @@ export function App() {
                             <span>Timestamp-aligned · source-attributed</span>
                           </div>
                           <TrendChart timeline={timeline} />
-                          <p className="signal-footnote">Recorded observations only. No target band, diagnosis, or treatment interpretation is applied to this chart.</p>
+                          <p className="signal-footnote">Recorded observations · source attributed · timestamps preserved</p>
                         </section>
 
                         <section className="signal-support" aria-label="Other recorded signals">
                           <div className="signal-support-heading">
-                            <p className="signal-eyebrow">ADDITIONAL STREAMS</p>
+                            <p className="signal-eyebrow">WEARABLE SIGNALS</p>
                             <p className="quiet-meta">Snapshot updated {when(current.updated_at)}</p>
                           </div>
                           <div className="signal-support-row">
@@ -632,23 +634,11 @@ export function App() {
                           </div>
                         </section>
 
-                        <section className="axi-inline-context" aria-labelledby="axi-context-title">
-                          <div className="axi-inline-header">
-                            <div>
-                              <p className="signal-eyebrow">DETERMINISTIC EXPLANATION</p>
-                              <h2 id="axi-context-title">Record details</h2>
-                            </div>
-                            <span className="runtime-status">RULE-BASED · NOT CLINICAL</span>
-                          </div>
-                          {(explanation?.drivers || []).length
-                            ? <ul className="axi-driver-list">{explanation?.drivers?.slice(0, 3).map((driver, index) => <li key={index}>{driver}</li>)}</ul>
-                            : <p className="axi-inline-summary">No rule-based explanatory details are available for this record yet.</p>}
-                          {explanation?.trajectory?.note && <p className="signal-footnote">{explanation.trajectory.note}</p>}
-                        </section>
+
 
                         <section className="context-timeline">
                           <div className="context-timeline-heading">
-                            <div><p className="signal-eyebrow">PERSONAL CONTEXT</p><h2>Recent notes</h2></div>
+                            <div><p className="signal-eyebrow">YOUR CONTEXT</p><h2>Recent notes</h2></div>
                             <Button variant="ghost" size="sm" onClick={() => setSection("journal")}>Open context <ArrowUpRight className="size-3.5" /></Button>
                           </div>
                           {ambientEvents.slice(0, 3).length ? (
@@ -682,31 +672,18 @@ export function App() {
                     <div className="ax-axi-rail-head">
                       <div className="ax-axi-identity">
                         <span className="ax-axi-avatar">A<span>.</span></span>
-                        <div>
-                          <span className="ax-axi-kicker">AXERSA COMPANION</span>
-                          <h2>Axi</h2>
-                        </div>
+                        <div><span className="ax-axi-kicker">YOUR COMPANION</span><h2>Axi</h2></div>
                       </div>
                       <span className={cx("ax-axi-state", runtime.connected && "is-connected")}>
-                        <span className="ax-runtime-dot" />
-                        {runtime.connected ? "LOCAL" : "OFFLINE"}
+                        <span className="ax-runtime-dot" />{runtime.connected ? "LOCAL" : "OFFLINE"}
                       </span>
                     </div>
-                    <div className="ax-axi-runtime">
-                      <span className="ax-axi-runtime-label">INFERENCE ROUTE</span>
-                      <strong>{runtime.connected ? (runtime.model || runtime.runtime || "LOCAL MODEL CONNECTED") : "No local model detected"}</strong>
-                      <small>{runtime.connected ? "Loopback runtime · no hosted fallback" : "A supported loopback model is required to start a session."}</small>
-                    </div>
-                    <div className="ax-axi-record-context">
-                      <span className="ax-axi-runtime-label">CURRENT RECORD</span>
-                      <strong className="tabular-nums">{selected || "No subject selected"}</strong>
-                      <div className="ax-axi-source-list">
-                        <span className="ax-source-chip"><i /> GLUCOSE · {sourceLabel(latestGlucosePoint?.source || glucose.source)}</span>
-                        <span className="ax-source-chip"><i /> HRV · {sourceLabel(latestHrvPoint?.source || wearable.source)}</span>
-                      </div>
+                    <div className="ax-axi-intro">
+                      <p>Explore what is in your record, where it came from, and what may be missing.</p>
+                      <small>{runtime.connected ? (runtime.model || runtime.runtime || "Local inference connected") : "No local model detected · no cloud fallback"}</small>
                     </div>
                     <div className="ax-axi-transcript" aria-live="polite">
-                      <span className="ax-axi-runtime-label">SESSION / NOT STORED</span>
+                      <span className="ax-axi-runtime-label">CONVERSATION · SESSION ONLY</span>
                       {chatMessages.map((item, index) => (
                         <div key={index} className={cx("ax-axi-message", item.role === "user" && "is-user")}>
                           <span>{item.role === "assistant" ? "AXI" : "YOU"}</span>
@@ -716,15 +693,14 @@ export function App() {
                       {chatBusy && <div className="ax-axi-thinking"><span /> Axi is preparing a response</div>}
                     </div>
                     <div className="ax-axi-suggestions">
-                      <span className="ax-axi-runtime-label">EXPLORE THIS RECORD</span>
-                      <button type="button" disabled={!runtime.connected || !selected || chatBusy} onClick={() => setChatInput("Summarize the sources and timestamps in this record.")}>Summarize sources <ArrowUpRight /></button>
+                      <button type="button" disabled={!runtime.connected || !selected || chatBusy} onClick={() => setChatInput("Summarize the sources and timestamps in this record.")}>Review sources <ArrowUpRight /></button>
                       <button type="button" disabled={!runtime.connected || !selected || chatBusy} onClick={() => setChatInput("Which fields are missing or incomplete in this record?")}>Find missing fields <ArrowUpRight /></button>
                     </div>
                     <form onSubmit={(event) => void sendMessage(event)} className="ax-axi-compose">
                       <Input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={2000} placeholder={runtime.connected ? "Ask Axi about this record…" : "Local model offline"} disabled={!selected || !runtime.connected || chatBusy} />
                       <Button type="submit" variant="default" disabled={!selected || !runtime.connected || !chatInput.trim() || chatBusy}>Send</Button>
                     </form>
-                    <p className="ax-axi-disclaimer">Axi organizes record information. It does not provide diagnosis or treatment decisions.</p>
+                    <p className="ax-axi-disclaimer">Session only · not saved to the record</p>
                   </aside>
                 </div>
               </TabsContent>
@@ -965,11 +941,10 @@ export function App() {
 
             </Tabs>
 
-            <footer className="mt-8 flex flex-col gap-2 border-t pt-4 text-[10px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-              <span className="font-semibold tracking-[0.12em]">AXERSA · SIGNAL INTELLIGENCE</span>
-              <span>INFORMATIONAL PROTOTYPE · NOT A MEDICAL DEVICE</span>
+            <footer className="ax-footer">
+              <span>AXERSA · SIGNAL INTELLIGENCE</span>
+              <span>INFORMATIONAL ONLY · NOT A MEDICAL DEVICE</span>
             </footer>
-            <p className="mt-2 max-w-4xl text-[10px] leading-5 text-muted-foreground">Axersa and Axi do not diagnose, classify measurements as safe or unsafe, recommend treatment, or make medication/insulin decisions. Synthetic demo data and model output are not for medical decisions.</p>
           </main>
         </section>
       </div>
