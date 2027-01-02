@@ -133,3 +133,49 @@ button, input, textarea { font: inherit; }
   .signal-ribbon-set { width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; gap: 9px 16px; }
   .signal-ribbon { mask-image: none; }
 }
+
+
+/* Axersa command-center visual system */
+.overview-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(250px, .65fr);
+  min-height: 330px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 76% 44%, rgba(52, 115, 226, .34), transparent 27%),
+    radial-gradient(circle at 100% 0%, rgba(67, 107, 180, .2), transparent 36%),
+    linear-gradient(118deg, #101b31 0%, #142b4b 58%, #10223d 100%);
+  box-shadow: 0 18px 48px rgba(15, 32, 58, .13);
+}
+.overview-hero-copy { position: relative; z-index: 2; padding: clamp(24px, 4vw, 48px); }
+.hero-kicker { display: inline-flex; align-items: center; gap: 9px; color: #c7d9f7; font: 650 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .19em; }
+.hero-kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: #72d5c0; box-shadow: 0 0 0 4px rgba(114,213,192,.13); }
+.overview-hero-aside { position: relative; display: flex; min-height: 280px; align-items: center; justify-content: center; overflow: hidden; }
+.hero-orbit { position: relative; width: 230px; height: 230px; display: grid; place-items: center; }
+.orbit-ring { position: absolute; border: 1px solid rgba(176,205,255,.2); border-radius: 50%; }
+.orbit-ring-one { inset: 8px; }
+.orbit-ring-two { inset: 34px; border-style: dashed; animation: orbit-spin 32s linear infinite; }
+.orbit-core { display: grid; width: 76px; height: 76px; place-items: center; border: 1px solid rgba(255,255,255,.3); border-radius: 24px; color: white; background: linear-gradient(145deg, rgba(69,135,235,.95), rgba(30,78,148,.8)); box-shadow: 0 14px 50px rgba(48,119,222,.35), inset 0 1px rgba(255,255,255,.35); }
+.orbit-node { position: absolute; width: 10px; height: 10px; border: 2px solid #b8d5ff; border-radius: 50%; background: #5d9af0; box-shadow: 0 0 18px rgba(108,168,255,.7); }
+.orbit-node-one { top: 22px; left: 84px; }
+.orbit-node-two { right: 18px; top: 110px; background: #7ce0c8; }
+.orbit-node-three { bottom: 25px; left: 53px; }
+.hero-aside-caption { position: absolute; right: 22px; bottom: 22px; display: flex; max-width: 220px; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(7,18,35,.48); backdrop-filter: blur(12px); }
+.hero-aside-caption strong { overflow: hidden; color: white; font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.hero-aside-caption > span:last-child { color: #b9c9df; font-size: 10px; }
+.hero-aside-label { color: #91a8c8; font: 650 8px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; }
+.axi-hero { position: relative; overflow: hidden; color: white; background: radial-gradient(circle at 86% 25%, rgba(77,132,222,.32), transparent 25%), linear-gradient(120deg,#111d34,#1a3559 72%,#132745); }
+.axi-avatar { position: relative; display: grid; width: 108px; height: 108px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(255,255,255,.3); border-radius: 32px; color: white; background: linear-gradient(145deg,#4289ed,#2455a1); box-shadow: 0 16px 45px rgba(4,14,30,.3), inset 0 1px rgba(255,255,255,.4); }
+.axi-avatar-pulse { position: absolute; inset: -9px; border: 1px solid rgba(161,197,255,.35); border-radius: 39px; animation: axi-pulse 3.2s ease-in-out infinite; }
+@keyframes orbit-spin { to { transform: rotate(360deg); } }
+@keyframes axi-pulse { 0%,100% { transform: scale(.98); opacity: .5; } 50% { transform: scale(1.06); opacity: 1; } }
+@media (max-width: 760px) {
+  .overview-hero { grid-template-columns: minmax(0,1fr); }
+  .overview-hero-aside { min-height: 185px; }
+  .hero-orbit { width: 165px; height: 165px; transform: scale(.78); }
+  .hero-aside-caption { right: 14px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ring-two, .axi-avatar-pulse { animation: none; }
+}
