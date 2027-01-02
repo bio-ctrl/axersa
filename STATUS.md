@@ -1003,3 +1003,32 @@ The successful run validates the Meuze-inspired UI and application source throug
 **Remaining validation:** Interactive browser review at desktop and mobile widths has not been performed. No deployment was made. The successful CI run does not establish live provider connectivity, signed/on-device Apple HealthKit integration, live Muse inference, clinical validity, HIPAA compliance, independent security certification, or production readiness.
 
 **Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. Main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
+
+ 
+### Meuze-style interactive product journey and motion system — 2027-01-02
+
+**Design reference:** Reviewed the live Meuze homepage composition and its product-story sequence. Adapted the editorial hero, proof-point strip, source/partner band, interactive four-step walkthrough, product demonstration surface, and final conversion section to Axersa's diabetes-first signal product. Axersa uses original copy, original SVG artwork, actual record data, and its own brand; no Meuze code or assets were copied.
+
+**Application changes**
+- Replaced the previous product headline with a diabetes-first message: "Your health data. Finally in context."
+- Added original animated SVG signal artwork for glucose, wearable, and context streams converging into Axersa. The illustration is conceptual and does not depict fabricated physiological readings.
+- Added scroll-triggered reveal transitions using IntersectionObserver.
+- Added a dynamic source strip with actual providers and distinct connected, authorization-ready, iOS-required, or setup-required states.
+- Added an interactive four-step walkthrough: Connect, Organize, Add context, and Explore. The demonstrations use the selected record's provider state, actual observation counts and timestamps, actual personal notes, and the current local Axi runtime state.
+- Added a closing source-connection CTA and maintained the engineering-prototype, clinical-validity, and production-security boundary.
+- Added animated line-draw, orbit, node pulse, floating signal labels, walkthrough transitions, and chart-line reveal effects. All decorative motion respects prefers-reduced-motion.
+- Kept existing record, chart, sources, context, Axi, provider, consent, session, and API flows. No synthetic patient measurements, health classifications, or treatment recommendations were added.
+- Updated DESIGN.md with the exact page composition, interaction sequence, animation behavior, and reduced-motion requirements.
+
+**Implementation commits**
+- a4043343c8c3423355c12b50651706e8db1208a2 — add the editorial hero, source band, interactive walkthrough, and closing CTA.
+- 5250921f06513e60faa3c13ec295b43cccc4c0df — add the motion system, animated signal artwork, responsive walkthrough and visual styling.
+- db845d0e661f7683164f2c637f39bfa034ea6ec5 — fix the notice alert wrapper and make the hero walkthrough scroll action target the actual section.
+- 9fce026d700e5d73083ac6a2bc3d92a175d6a6dc — expand DESIGN.md with the implemented editorial journey and motion specifications.
+
+**Verification state**
+- Initial GitHub Actions runs [53242181257](https://github.com/bio-ctrl/axersa/actions/runs/53242181257) and [53242256734](https://github.com/bio-ctrl/axersa/actions/runs/53242256734) failed on JSX nesting in the notice alert after the initial insertion. Corrected in db845d0.
+- GitHub Actions run [53242314968](https://github.com/bio-ctrl/axersa/actions/runs/53242314968), run 243, successfully completed the React / TypeScript / Vite build after the correction; automated test and boot-smoke jobs were still running when this entry was recorded.
+- Interactive browser/responsive visual QA remains outstanding. No deployment was made.
+
+**Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. Main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
