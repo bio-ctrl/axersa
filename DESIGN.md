@@ -2,19 +2,20 @@
 
 **Product direction:** A focused diabetes signal workspace. Axersa organizes authorized glucose observations, wearable signals, and user-selected context. Axi helps people explore the record, provenance, timestamps, and data gaps. The product is an information layer, not a medical decision surface.
 
-## Visual direction — Apple-inspired Light Signal Workspace
+## Visual direction — Meuze-inspired Editorial Signal Workspace
 
-The product should feel like a polished, native-quality health workspace: calm, bright, direct, and confident. Use familiar Apple Health-inspired design principles without copying Apple's proprietary screens or treating visual resemblance as product capability.
+The visual reference is Meuze's live product website: a compact horizontal header, oversized direct headlines, spacious editorial composition, factual proof points, clean white data panels, and a clear narrative showing how a product works. Adapt those principles to Axersa's interactive signal workspace. Do not copy Meuze's code, assets, exact copy, or restaurant-specific workflows.
 
-- **Canvas:** soft iOS-style light gray (#F4F4F7) with crisp white working surfaces.
-- **Surfaces:** large rounded cards (roughly 20–26px radii), subtle elevation, generous whitespace, and fewer visible borders. No glass blur, dark gradients, or decorative glow effects.
-- **Typography:** native system/SF-style sans-serif stack, strong bold headlines, high-contrast labels, large tabular readings, and readable supporting text. Metadata can be quieter, but essential information must never be tiny.
-- **Signal colors:** glucose uses deep teal, HRV uses purple, heart rate uses coral, and sleep uses indigo. These colors identify signal categories only; they must never indicate that a physiological value is good, bad, safe, unsafe, high, or low.
+- **Canvas:** warm off-white (#F7F7F3) with crisp white panels.
+- **Surfaces:** large rounded panels, subtle shadows, clear spacing, and very few decorative borders. Remove the persistent left sidebar and redundant stacked status bars.
+- **Navigation:** one compact horizontal header with Workspace, Sources, Context, Vision, a concise Axi action, and truthful runtime/connection status.
+- **Typography:** bold, large, high-contrast system sans-serif headlines; plain-language section titles; prominent tabular readings; comfortable supporting text. Metadata stays secondary but readable.
+- **Composition:** an editorial product headline and explanation; a small proof strip populated only from the selected record and actual runtime; one dominant glucose record and time-series; compact supporting signals; recent context; and a full-width Axi companion panel below the record.
+- **Signal colors:** deep teal identifies glucose, purple identifies HRV, coral identifies heart rate, and indigo identifies sleep. These colors represent signal categories only; they must never imply a physiological status or treatment threshold.
 - **Charts:** keep Recharts and the existing continuous time axis. Use restrained area fills, legible ticks, clear units, and source/timestamp tooltips. Glucose and HRV remain on separate charts and scales.
-- **Navigation:** four concise destinations—Workspace, Sources, Context, and Vision. Signal History remains a drill-down from the workspace.
-- **Axi:** stays docked beside the record, with a clean white surface, readable transcript, clear local-runtime state, and a small number of relevant prompts.
+- **Product story:** explain the sequence from connecting authorized sources, to organizing observations, adding user-chosen context, and exploring the resulting record. Do not add unsupported product capabilities or fabricated metrics.
 - **Motion:** subtle state changes only. Respect prefers-reduced-motion.
-- **Copy:** bold, specific, and user-first. Lead with the product value: one connected, source-attributed view of glucose, wearable observations, and personal context. Keep the larger company ambition in Vision rather than turning the daily workspace into an investor pitch.
+- **Copy:** concise, confident, and specific. The ambition belongs in Vision; the daily workspace should help people understand their own record.
 
 ### Product and commercial narrative
 
@@ -28,7 +29,7 @@ The default screen has a simple visual order:
 2. **Primary record:** latest glucose observation, unit, source, freshness, exact recorded timestamp, and a time-scaled history chart.
 3. **Supporting signals:** compact HRV, heart-rate, and sleep observations, each with source and freshness.
 4. **Personal context:** a short preview of recent user-entered notes.
-5. **Axi rail:** a compact conversational companion with actual local-model status, session-only transcript, two relevant prompts, and a composer.
+5. **Axi panel:** a full-width conversational companion below the main record, with actual local-model status, session-only transcript, relevant prompts, and a composer.
 
 Keep the record visually dominant. Remove duplicated “current record” boxes, decorative KPI cards, repeated runtime panels, separate explanations that repeat Axi, and multiple copies of the same safety statement.
 
@@ -61,7 +62,7 @@ Synthetic demo observations must remain clearly labeled as synthetic. Missing va
 ## Navigation and responsive behavior
 
 - Desktop: compact left navigation, focused content canvas, docked Axi panel.
-- Tablet: Axi stacks below the record.
+- Tablet: the Axi panel remains below the record and uses a single-column layout.
 - Mobile: brand and three compact navigation links, followed by a single-column workspace.
 - History remains reachable through the History action.
 - Sources and Context remain accessible without adding separate top-level pages for every technical detail.
