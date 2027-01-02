@@ -204,6 +204,26 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connectedProvider = params.get("provider_connected");
+    const callbackSubject = params.get("subject_id");
+    const providerError = params.get("provider_error");
+
+    if (connectedProvider && callbackSubject) {
+      setSelected(callbackSubject);
+      setSubjectDraft(callbackSubject);
+      const providerName = connectedProvider === "dexcom" ? "Dexcom" : connectedProvider === "oura" ? "Oura" : "Provider";
+      setNotice(`${providerName} authorization completed. Review the connection status, then choose Sync recent data to import observations.`);
+    } else if (providerError === "authorization_denied") {
+      setNotice("Provider authorization was not completed. No new connection was added.");
+    }
+
+    if (connectedProvider || callbackSubject || providerError) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     async function start() {
       try {
@@ -378,9 +398,20 @@ export function App() {
     const start = new Date(end.getTime() - 6 * 86400000);
     const date = (value: Date) => value.toISOString().slice(0, 10);
     try {
-      await api(`/api/providers/${encodeURIComponent(provider.id)}/sync?subject_id=${encodeURIComponent(selected)}&start_date=${date(start)}&end_date=${date(end)}`, { method: "POST" });
+      const result = await api<{
+        accepted?: number;
+        skipped?: number;
+        accepted_daily_summaries?: number;
+        availability_note?: string;
+      }>(`/api/providers/${encodeURIComponent(provider.id)}/sync?subject_id=${encodeURIComponent(selected)}&start_date=${date(start)}&end_date=${date(end)}`, { method: "POST" });
       await refreshAll();
-      setNotice(provider.name + " sync request completed.");
+      const accepted = result.accepted ?? result.accepted_daily_summaries;
+      const skipped = result.skipped;
+      const counts = accepted === undefined
+        ? "sync completed"
+        : `${accepted} accepted${skipped === undefined ? "" : `, ${skipped} skipped`}`;
+      const freshness = result.availability_note ? ` ${result.availability_note}` : "";
+      setNotice(`${provider.name}: ${counts}.${freshness}`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Provider sync failed.");
     } finally { setBusy(""); }
@@ -722,12 +753,13 @@ export function App() {
                 <div className="grid gap-3 lg:grid-cols-2">
                   {providers.map((provider) => (
                     <Card key={provider.id}>
-                      <CardHeader className="pb-3"><div className="flex items-start justify-between gap-3"><div><CardTitle className="text-base">{provider.name}</CardTitle><CardDescription className="mt-1">{provider.type === "official_oauth" ? "Official OAuth connection" : provider.type === "native_ios_bridge" ? "Native platform bridge" : "Authorized partner ingress"}</CardDescription></div><Badge variant={provider.connected ? "success" : provider.configured ? "outline" : "secondary"}>{provider.connected ? "Connected" : provider.configured ? "Configured" : "Not configured"}</Badge></div></CardHeader>
+                      <CardHeader className="pb-3"><div className="flex items-start justify-between gap-3"><div><CardTitle className="text-base">{provider.name}</CardTitle><CardDescription className="mt-1">{provider.type === "official_oauth" ? "Official server-side OAuth connection" : provider.type === "native_ios_bridge" ? "Apple HealthKit · native iOS app required" : "Authorized partner ingress"}</CardDescription></div><Badge variant={provider.connected ? "success" : provider.type === "native_ios_bridge" ? "secondary" : provider.configured ? "outline" : "secondary"}>{provider.connected ? "Connected" : provider.type === "native_ios_bridge" ? "iOS app required" : provider.configured ? "Configured" : "Not configured"}</Badge></div></CardHeader>
                       <CardContent><p className="min-h-12 text-xs leading-5 text-muted-foreground">{provider.access_note}</p>
+                        {provider.type === "native_ios_bridge" && <p className="mt-2 rounded-md border bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">This card is not connectable from a browser. Axersa still needs a signed iOS app target, HealthKit entitlement and permission flow, secure device pairing, authenticated upload, and on-device verification.</p>}
                         <div className="mt-4 flex flex-wrap gap-2">
-                          {provider.type === "official_oauth" && !provider.connected && <Button size="sm" disabled={!provider.configured || !selected} onClick={() => window.location.assign(`/api/providers/${encodeURIComponent(provider.id)}/connect?subject_id=${encodeURIComponent(selected || "")}`)}>Connect source <Link2 className="size-3.5" /></Button>}
+                          {provider.type === "official_oauth" && !provider.connected && <Button size="sm" disabled={!provider.configured || !selected} onClick={() => window.location.assign(`/api/providers/${encodeURIComponent(provider.id)}/connect?subject_id=${encodeURIComponent(selected || "")}`)}>Connect {provider.name} <Link2 className="size-3.5" /></Button>}
                           {provider.connected && <><Button size="sm" variant="outline" onClick={() => void syncProvider(provider)} disabled={busy === provider.id}>{busy === provider.id ? "Syncing…" : "Sync recent data"}</Button><Button size="sm" variant="ghost" onClick={() => void disconnectProvider(provider)}>Disconnect</Button></>}
-                          {provider.type !== "official_oauth" && <span className="self-center text-[11px] text-muted-foreground">Vendor or platform authorization required</span>}
+                          {provider.type === "authorized_partner_ingress" && <span className="self-center text-[11px] text-muted-foreground">Approved partner relay required</span>}
                         </div>
                       </CardContent>
                     </Card>

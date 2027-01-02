@@ -2,7 +2,7 @@ import Foundation
 import HealthKit
 
 /// Reads explicitly authorized Apple Health samples and normalizes them for Axersa.
-/// This source file must be included in an iOS app target with the HealthKit capability.
+/// This is bridge source only; a signed iOS app and authenticated upload client are separate work.
 @available(iOS 15.0, *)
 public final class AxersaHealthKitBridge {
     private let store: HKHealthStore
@@ -92,7 +92,7 @@ public final class AxersaHealthKitBridge {
         let glucoseRows = try await glucoseSamples
         let glucose = glucoseRows.map { sample in
             GlucosePayload(
-                event_id: "healthkit-" + UUID().uuidString.lowercased(),
+                event_id: "healthkit-" + sample.uuid.uuidString.lowercased(),
                 subject_id: subjectID,
                 timestamp: ISO8601DateFormatter().string(from: sample.startDate),
                 glucose_mg_dl: sample.quantity.doubleValue(for: HKUnit(from: "mg/dL")),

@@ -69,3 +69,38 @@ Before allowing access beyond a controlled test instance:
 8. Review applicable privacy, health-data, consumer-protection, and medical-device requirements with qualified legal and regulatory professionals before making claims or enabling regulated intended uses.
 
 Axersa has not completed a formal HIPAA Security Rule risk analysis, independent security assessment, penetration test, BAA review, or compliance audit. Do not describe the current repository as “HIPAA compliant”, “certified”, or production-secure.
+
+
+## Additional threat-model gates for integrations and design tooling
+
+### Identity and subject isolation
+
+The current browser login is a single-admin gate. A `subject_id` query parameter is an identifier, not proof of ownership, and must not be treated as a tenant or authorization boundary. Do not expose this instance to multiple unrelated users or organizations. Before multi-user use, add authenticated account identity, server-side subject ownership checks on every read/write route, tenant-scoped storage and audit queries, per-account provider tokens, and tests proving one account cannot read or mutate another account's records.
+
+The OAuth callback currently returns a pseudonymous subject identifier to the browser so the connection screen can restore the selected record. Subject IDs must never contain names, email addresses, birth dates, medical-record numbers, or other direct identifiers. The UI clears the callback query from the address bar after reading it. A future multi-user release should replace URL-carried subject context with a server-side, one-time session result.
+
+### Mobile pairing and HealthKit upload
+
+The HealthKit Swift file is reader/export code, not an authenticated mobile client. Before adding upload, use a short-lived one-time pairing code created by an authenticated browser session, bind the resulting device credential to one subject and device, and store the credential in the iOS Keychain. Provide server-side rotation and revocation, HTTPS-only upload, request-size and date-window limits, idempotency, subject ownership checks and audit events. Never ship provider client secrets, Fernet keys, webhook secrets, session-signing keys or a global API credential in the iOS binary.
+
+### External design agents, skills and browser inspection
+
+Design tools are part of the software supply chain. Use only synthetic records and placeholder account names when sending prompts, screenshots, URLs or generated test fixtures to cloud design services or browser agents. Never provide real glucose measurements, personal records, OAuth codes/tokens, API keys, session cookies, database files, or production screenshots. Keep browser visual review on a local synthetic-data environment.
+
+Before installing an agent skill or running a third-party setup script:
+
+1. Inspect its `SKILL.md`, scripts, package lifecycle hooks, browser automation, network destinations and requested permissions.
+2. Pin a release/tag or commit SHA and review license/attribution requirements. Avoid floating latest installs in a production build pipeline.
+3. Disable optional telemetry where supported. Give tools the least access possible; do not expose Codespaces or deployment secrets to an agent process that only needs screenshots.
+4. Review generated source changes and dependencies like any other third-party contribution; run dependency and secret scans before accepting them.
+5. Do not run a browser visual-audit tool against a real-user dataset. Screenshots and browser traces can themselves contain sensitive information.
+
+### Release security checks still required
+
+- Add subject ownership and cross-subject authorization tests before any multi-user trial.
+- Add distributed login/API limits, request-body caps, proxy trust configuration, and abuse monitoring.
+- Review OAuth state/redirect handling, token refresh race behavior across multiple instances, revocation and retention/deletion.
+- Add SCA/dependency review, static analysis, dynamic testing, secret scanning, and an independent threat-model review.
+- Establish encrypted backups, separate key custody, recovery and restore drills, retention/export/deletion workflows, incident response and audit-log monitoring.
+
+These are required future controls, not completed certifications. Axersa still has no HIPAA compliance attestation, BAA review, penetration-test report, independent security certification or clinical validation.

@@ -4,11 +4,11 @@ This document separates code that exists from external access gates.
 
 | Provider | Server/client implementation | Access requirement | Evidence status |
 |---|---|---|---|
-| Dexcom | OAuth authorization-code flow, server-only credentials, refresh-token replacement, EGV v3 normalization | Register Developer Program app; complete access review; set region and redirect URI | Mocked API tests pass when CI passes; no live app credentials or live account test recorded |
+| Dexcom | Server-side OAuth authorization-code flow, refresh-token replacement, EGV v3 normalization and bounded historical sync | Register a Developer Program app; configure exact HTTPS redirect URI and server-side credentials; pass sandbox and vendor access review | Mocked OAuth/sync tests exist; no live vendor credential, approved account or live sync has been verified |
 | Oura | **First operational provider target.** OAuth 2.0 authorization-code + S256 PKCE, daily scope, single-use refresh-token replacement, paginated sleep/daily-sleep sync | Registered Oura API app; exact HTTPS redirect URI; explicit user grant; Oura approval required beyond the 10-user application limit | Mocked API tests pass; no live app/account connection or webhook verification recorded |
 | Abbott Libre | HMAC-signed normalized partner relay only | Prior Abbott authorization/whitelisting and a partner relay | No direct public OAuth or vendor endpoint implementation claimed |
 | Garmin Health | Bearer-secret normalized partner relay only | Garmin Health API enterprise/partner approval and approved relay | No direct Garmin Health API client implementation claimed |
-| Apple HealthKit | Native Swift reader source; per-data-type HealthKit read permission | Xcode iOS target, HealthKit entitlement, purpose string, Apple signing and on-device test | Source added; Xcode build and device permissions not yet verified |
+| Apple HealthKit | Swift read/export bridge source only; requests per-type read authorization and does not request HealthKit write access | Create and sign an iOS app target, enable HealthKit entitlement, declare usage description, build on macOS, test permission states on device, then add a secure authenticated upload/pairing flow | Not operational: no Xcode project, signed app, device test, pairing service or upload client exists in this repository |
 
 ## Operational details
 
@@ -36,3 +36,35 @@ This document separates code that exists from external access gates.
 - **Live test:** Use an authorized test account only after app credentials, redirect URI, explicit consent, privacy controls, and applicable vendor approval are in place. Do not store credentials in source control or share account data in issue threads.
 
 Official references: [Oura API v2](https://cloud.ouraring.com/v2/docs) and [Oura OAuth authentication](https://cloud.ouraring.com/docs/authentication).
+
+
+## Dexcom and Apple release gates — 2027-01-02
+
+### Dexcom: web OAuth, server-side token custody
+
+The current web connection path is implemented, but only mock-tested. The Connect action sends the browser to Dexcom's authorization endpoint; Axersa exchanges the returned code on the server, stores encrypted tokens, refreshes expiring credentials, and syncs EGV records through the official v3 endpoint. Client secrets and provider tokens must never enter browser code.
+
+Required external sequence:
+
+1. Register an Axersa application through the Dexcom Developer Program and use the official sandbox first.
+2. Put the client ID, client secret, region and exact HTTPS callback URI in server-side deployment secrets. Keep `AXERSA_TOKEN_ENCRYPTION_KEY` separate from the data-encryption key.
+3. Verify the full callback flow against the sandbox: state mismatch, expired/replayed state, token exchange, refresh-token rotation, revoked authorization, empty results, unsupported units, duplicate imports, and partial failures.
+4. Complete Dexcom's access review for the intended use. Sandbox access is not production access. Limited and Full Access are separate vendor gates.
+5. Only after approved credentials exist, run a consented live-account verification and record source timestamps, accepted/skipped counts, token-refresh behavior, and disconnect behavior without copying glucose values or credentials into logs or tickets.
+
+Current software limits: sync is manually initiated for a bounded 30-calendar-day request; the dashboard currently asks for the recent seven-day window. Provider data may be delayed. This is not a real-time alerting path. The recent-data UI now reports API accepted/skipped counts; those counts confirm ingestion handling, not data accuracy or clinical usefulness.
+
+### Apple Health: native iOS app plus authenticated upload
+
+The Swift bridge can request read access to selected HealthKit sample types and export normalized records. A browser cannot request HealthKit permissions. The bridge is not an iOS application and is not yet connected to an authenticated Axersa upload endpoint.
+
+Required engineering sequence:
+
+1. Create an Xcode iOS target on a Mac, enable the HealthKit capability/entitlement, add the required HealthKit usage-description strings, and implement the permission explanation and per-type read request.
+2. Keep the read-only scope narrow: blood glucose, HRV SDNN, resting heart rate and sleep analysis only where those types are supported and authorized. Never request HealthKit write access for this bridge.
+3. Add a server-issued, one-time pairing flow initiated from an authenticated Axersa session. The pairing code must expire quickly and be single-use. Exchange it for a device-scoped upload credential; store that credential in the iOS Keychain, support rotation/revocation, and do not embed any server or provider client secret in the app.
+4. Upload only over HTTPS to a narrowly scoped endpoint. Enforce subject/device binding, payload-size limits, date-window limits, replay-safe sample identifiers, idempotency, and audit metadata. Do not trust a client-supplied subject ID without checking its server-side pairing association.
+5. Compile and sign the app, test on supported Apple hardware, verify permission-denied/limited-history/empty-data cases, test interrupted uploads and duplicate retries, and prove disconnect/revocation behavior.
+6. Only label Apple Health connected after device pairing and a successful authenticated upload—not merely after a local HealthKit permission prompt.
+
+The bridge now derives glucose event IDs from HealthKit's stable sample UUID, so repeating the same export does not create a new random Axersa event ID for the same HealthKit sample. This source change still requires an Xcode build and device verification.
