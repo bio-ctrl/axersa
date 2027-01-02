@@ -1693,3 +1693,115 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
   .ax-reveal,.ax-reveal.is-visible { opacity: 1; transform: none; transition: none; }
   .ax-signal-path-main,.ax-signal-node,.ax-signal-node-halo,.ax-orbit,.ax-signal-tag,.ax-hero-live i,.ax-axi-message,.recharts-line-curve,.ax-how-stage { animation: none !important; stroke-dashoffset: 0 !important; }
 }
+
+/* Axersa typography + navigation polish */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "kern" 1, "liga" 1;
+  font-kerning: normal;
+  font-optical-sizing: auto;
+}
+.font-display { font-family: var(--font-display); }
+h1, h2, h3, h4 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* Editorial headlines: confident, not compressed or excessively heavy. */
+.ax-dashboard-heading h1 {
+  font-family: var(--font-display);
+  font-size: clamp(52px, 5.85vw, 78px);
+  font-weight: 700;
+  line-height: 1.035;
+  letter-spacing: -.058em;
+}
+.ax-dashboard-heading p:last-child {
+  font-size: clamp(15px, 1.18vw, 16.5px);
+  line-height: 1.72;
+}
+.ax-page-title h1 {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 3.4vw, 46px);
+  font-weight: 680;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+.ax-section-heading h2 {
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.8vw, 60px);
+  font-weight: 700;
+  line-height: 1.045;
+  letter-spacing: -.052em;
+}
+.ax-how-stage-copy h3 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.8vw, 36px);
+  font-weight: 680;
+  line-height: 1.12;
+  letter-spacing: -.042em;
+}
+.ax-final-cta h2 {
+  font-family: var(--font-display);
+  font-size: clamp(33px, 4vw, 51px);
+  font-weight: 700;
+  line-height: 1.055;
+  letter-spacing: -.05em;
+}
+.ax-commercial-card h3 {
+  font-family: var(--font-display);
+  font-weight: 680;
+  letter-spacing: -.025em;
+}
+.signal-reading-value {
+  font-family: var(--font-display);
+  font-weight: 720;
+  letter-spacing: -.055em;
+}
+.signal-support-value {
+  font-family: var(--font-display);
+  font-weight: 680;
+  letter-spacing: -.035em;
+}
+
+/* A clearer, more readable supporting type scale. */
+.ax-brand-copy strong { font-weight: 760; letter-spacing: .12em; }
+.ax-brand-copy small { font-size: 9px; letter-spacing: .055em; }
+.ax-site-nav-item { font-size: 13px; font-weight: 560; letter-spacing: -.012em; }
+.ax-site-nav-item.is-active { font-weight: 680; }
+.ax-live-chip { font-size: 10px; font-weight: 650; letter-spacing: 0; }
+.ax-dashboard-eyebrow { font-size: 10px; letter-spacing: .12em; }
+.ax-hero-actions button { font-size: 12px; font-weight: 600; }
+.ax-hero-footnote { font-size: 9.5px; font-weight: 680; letter-spacing: .09em; }
+.ax-proof-strip > div > span { font-size: 10px; letter-spacing: .09em; }
+.ax-proof-strip strong { font-size: clamp(27px, 2.8vw, 38px); font-weight: 720; letter-spacing: -.045em; }
+.ax-proof-strip small { font-size: 11px; }
+.ax-source-band-copy span { font-size: 9px; letter-spacing: .1em; }
+.ax-source-band-copy strong { font-size: 13px; font-weight: 680; }
+.ax-source-pill { font-size: 11px; font-weight: 650; }
+.ax-source-pill small { font-size: 9px; }
+.ax-section-heading > span { font-size: 10px; letter-spacing: .11em; }
+.ax-section-heading p { font-size: 15px; line-height: 1.7; }
+.ax-how-tab strong { font-size: 14px; font-weight: 600; }
+.ax-how-tab.is-active strong { font-weight: 700; }
+.ax-how-stage-copy p { font-size: 14px; line-height: 1.72; }
+.ax-demo-title > span { font-size: 10px; }
+.ax-demo-source strong { font-size: 13px; font-weight: 680; }
+.ax-demo-source small { font-size: 10px; }
+.ax-final-cta p { font-size: 14px; line-height: 1.72; }
+.ax-final-cta-actions > p { font-size: 10px; }
+.ax-page-title > div > p:last-child { font-size: 14.5px; line-height: 1.7; }
+
+/* Section changes replace the page in place; keep anchor targets clear of the sticky header. */
+html { scroll-padding-top: 100px; }
+.ax-how-section { scroll-margin-top: 100px; }
+@media (max-width: 640px) {
+  html { scroll-padding-top: 86px; }
+  .ax-how-section { scroll-margin-top: 86px; }
+  .ax-dashboard-heading h1 { font-size: clamp(44px, 11.8vw, 59px); line-height: 1.02; letter-spacing: -.055em; }
+  .ax-proof-strip > div > span { font-size: 9px; }
+  .ax-proof-strip small { font-size: 10px; }
+  .ax-section-heading h2 { font-size: clamp(36px, 10vw, 46px); }
+}
+
