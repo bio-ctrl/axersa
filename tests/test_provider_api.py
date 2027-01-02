@@ -182,7 +182,9 @@ def test_dexcom_sync_http_route_normalizes_and_deduplicates(tmp_path):
         assert len(points) == 1
         assert points[0]["source"] == "dexcom"
         assert abs(points[0]["value"] - (6.0 * 18.0182)) < 0.01
-        assert points[0]["timestamp"].endswith("+00:00")
+        parsed_timestamp = datetime.fromisoformat(points[0]["timestamp"].replace("Z", "+00:00"))
+        assert parsed_timestamp.tzinfo is not None
+        assert parsed_timestamp.utcoffset() == timezone.utc.utcoffset(parsed_timestamp)
 
         with patch(
             "axersa.providers.urlopen",
