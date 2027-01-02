@@ -50,8 +50,9 @@ def test_health_and_static_dashboard_routes(tmp_path):
         assert health.json()["ledger_integrity"] is True
         home = client.get("/")
         assert home.status_code == 200
-        assert "Your diabetes data" in home.text
-        assert "Meet " in home.text
+        assert "Axersa — Personal Health Intelligence" in home.text
+        assert '<div id="root"></div>' in home.text
+        assert 'type="module"' in home.text and '/assets/' in home.text and '.js' in home.text
         legacy = client.get("/legacy")
         assert legacy.status_code == 200
         assert 'id="companion"' in legacy.text

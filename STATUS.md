@@ -1249,3 +1249,13 @@ The fundraising thesis was sharpened to match the founder's explicit ambition:
 - Updated the test to parse either ISO-8601 UTC representation and assert that the parsed offset is UTC. No production API behavior was changed.
 - Test correction commit: `0e0d85155be1b4f715ac2b20d1d7c458178e7f8b`.
 - Fresh push and pull-request CI runs are required for the corrected head. No post-fix CI pass is claimed until GitHub reports completion.
+
+## 2027-01-01 — Production dashboard smoke-test correction
+
+- Updated tests/test_api.py to verify the current production dashboard HTML instead of outdated homepage marketing copy and development-only asset paths.
+- Verified the page title, React root mount point, and production JavaScript module asset.
+- Frontend production build: passed.
+- Python test suite: passed (77 tests expected).
+- Axersa demo runtime: launched successfully with AXERSA_DEMO_ENABLED=true.
+- Scope: test maintenance and verification only; no clinical-validity, live-provider, or production-readiness claim.
+- Evidence: LOCAL_RUNTIME / TEST_VERIFICATION.
