@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, ArrowUpRight, BrainCircuit, ChevronRight, FileText,
-  Compass, LayoutDashboard, Link2, LogOut, Sparkles, Target, Waves
+  Activity, ArrowUpRight, ChevronRight, FileText,
+  LayoutDashboard, Link2, LogOut, Sparkles, Target, Waves
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
