@@ -53,7 +53,7 @@ const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[
   { value: "overview", label: "Overview", icon: LayoutDashboard },
   { value: "mission", label: "Our mission", icon: Compass },
   { value: "signals", label: "Signal history", icon: Waves },
-  { value: "axi", label: "Axi companion", icon: Sparkles },
+  { value: "axi", label: "Axi", icon: BrainCircuit },
   { value: "connections", label: "Connections", icon: Link2 },
   { value: "journal", label: "Journal", icon: FileText }
 ];
@@ -90,6 +90,19 @@ function when(value?: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
+function ageLabel(value?: string) {
+  if (!value) return "TIME NOT AVAILABLE";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "TIME NOT AVAILABLE";
+  const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+  if (minutes < 1) return "JUST NOW";
+  if (minutes < 60) return `${minutes}M AGO`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}H AGO`;
+  return `${Math.floor(minutes / 1440)}D AGO`;
+}
+function sourceLabel(value?: string) {
+  return value ? value.replaceAll("_", " ").toUpperCase() : "SOURCE UNAVAILABLE";
+}
 function displayState(value?: string) {
   return (value || "AWAITING INPUT").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter: string) => letter.toUpperCase());
 }
@@ -107,31 +120,6 @@ function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; t
       </div>
       {action}
     </div>
-  );
-}
-function MetricCard({ label, value, unit, caption, icon: Icon, accent = "blue" }: {
-  label: string; value: string; unit: string; caption: string; icon: typeof Activity; accent?: "blue" | "green" | "amber" | "violet";
-}) {
-  const tones = {
-    blue: "bg-blue-50 text-blue-700 ring-blue-100",
-    green: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-    amber: "bg-amber-50 text-amber-800 ring-amber-100",
-    violet: "bg-violet-50 text-violet-700 ring-violet-100"
-  };
-  return (
-    <Card className="min-w-0">
-      <CardContent className="p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-medium text-muted-foreground">{label}</span>
-          <span className={cx("grid size-8 place-items-center rounded-lg ring-1", tones[accent])}><Icon className="size-4" /></span>
-        </div>
-        <div className="mt-3 flex items-baseline gap-1.5">
-          <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">{value}</span>
-          <span className="text-xs text-muted-foreground">{unit}</span>
-        </div>
-        <p className="mt-1 truncate text-xs text-muted-foreground">{caption}</p>
-      </CardContent>
-    </Card>
   );
 }
 function TrendChart({ timeline }: { timeline: Timeline }) {
@@ -212,7 +200,7 @@ export function App() {
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
   const [chatMessages, setChatMessages] = useState<{ role: "assistant" | "user"; content: string }[]>([
-    { role: "assistant", content: "I’m Axi. I can help organize recorded sources, timestamps, and descriptive trends. I don’t diagnose or make treatment decisions." }
+    { role: "assistant", content: "I can help you review the sources, timestamps, units, and descriptive summaries in this record. I do not make clinical or treatment decisions." }
   ]);
   const [journalNote, setJournalNote] = useState("");
   const [journalConsent, setJournalConsent] = useState(false);
@@ -337,6 +325,8 @@ export function App() {
   );
   const glucose = current?.glucose || {};
   const wearable = current?.wearable || {};
+  const latestGlucosePoint = timeline.glucose[timeline.glucose.length - 1];
+  const latestHrvPoint = timeline.hrv[timeline.hrv.length - 1];
 
   async function login() {
     setLoginError("");
@@ -525,104 +515,128 @@ export function App() {
               </TabsList>
 
               <TabsContent value="overview">
-                <section className="overview-hero overview-hero-ai mb-6 overflow-hidden rounded-2xl">
-                  <div className="overview-hero-copy">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="hero-kicker"><span className="hero-kicker-dot" /> AI FOR DIABETES DATA · AXERSA</span>
-                      <Badge className="border-white/20 bg-white/10 text-white hover:bg-white/10">{snapshot.subjects.length} records</Badge>
-                    </div>
-                    <h1 className="mt-6 max-w-3xl font-display text-4xl font-semibold leading-[1.04] tracking-tight text-white sm:text-5xl xl:text-[3.55rem]">
-                      Diabetes data,<br /><em className="font-normal text-blue-200">made more understandable.</em>
-                    </h1>
-                    <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300">
-                      Axersa connects and organizes authorized glucose, wearable, and personal-context signals. Axi is the AI companion designed to help explore what was recorded, where it came from, and what is missing.
-                    </p>
-                    <div className="mt-7 flex flex-wrap gap-2">
-                      <Button className="bg-white text-slate-950 hover:bg-blue-50" onClick={() => setSection("axi")}>Explore Axi <ArrowUpRight className="size-4" /></Button>
-                      <Button variant="outline" className="border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => setSection("connections")}>Connect a data source</Button>
-                    </div>
-                    <p className="mt-4 max-w-xl text-[10px] leading-5 text-slate-400">AI is an informational layer. Axersa does not diagnose, recommend treatment, or replace a person's care team.</p>
-                  </div>
-                  <div className="overview-hero-aside overview-hero-ai-aside">
-                    <div className="ai-network-visual" aria-hidden="true">
-                      <span className="ai-network-orbit ai-network-orbit-a" /><span className="ai-network-orbit ai-network-orbit-b" />
-                      <span className="ai-network-node ai-network-node-glucose"><Activity /></span>
-                      <span className="ai-network-node ai-network-node-context"><FileText /></span>
-                      <span className="ai-network-node ai-network-node-wearable"><HeartPulse /></span>
-                      <span className="ai-network-core"><BrainCircuit /></span>
-                      <span className="ai-network-label">SIGNALS → CONTEXT → AI</span>
-                    </div>
-                    <div className="hero-aside-caption"><span className="hero-aside-label">AXI LOCAL MODEL</span><strong>{runtime.connected ? (runtime.model || runtime.runtime || "Connected") : "Not connected"}</strong><span>{runtime.connected ? "Local inference available" : "Designed for private local inference"}</span></div>
-                  </div>
-                </section>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                  <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-foreground">Your signal overview</p><p className="mt-1 text-xs text-muted-foreground">Observations are shown with their available source and timestamp.</p></div>
-                  <div className="flex items-center gap-2 text-[11px] text-muted-foreground"><span className="size-2 rounded-full bg-emerald-500" /> Local workspace <span className="text-border">/</span> <span>{providers.filter((provider) => provider.connected).length} connected sources</span></div>
-                </div>
+                <PageTitle
+                  eyebrow="AXERSA / PERSONAL SIGNAL RECORD"
+                  title={<>Your diabetes data,<br /><span className="font-normal">in context.</span></>}
+                  description="A source-attributed record of the information you have chosen to connect."
+                  action={<span className="quiet-meta">{providers.filter((provider) => provider.connected).length} connected sources</span>}
+                />
                 {notice && <Alert variant="info" className="mb-5">{notice}</Alert>}
                 {!current && (
-                  <Alert variant="info" className="mb-5 flex items-start gap-2">
-                    <CircleHelp className="mt-0.5 size-4 shrink-0" />
-                    <div><p className="font-medium">Your workspace is ready</p><p className="mt-1 text-xs">Connect a supported source or select a subject ID to begin organizing observations.</p></div>
-                  </Alert>
-                )}
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard label="Latest glucose" value={fmt(glucose.latest_mg_dl)} unit="mg/dL" caption={glucose.source ? `Source · ${glucose.source}` : "Awaiting source data"} icon={Activity} />
-                  <MetricCard label="Heart rate variability" value={fmt(wearable.hrv_ms, 1)} unit="ms" caption={wearable.source ? `Source · ${wearable.source}` : "Awaiting source data"} icon={Waves} accent="violet" />
-                  <MetricCard label="Heart rate" value={fmt(wearable.heart_rate_bpm)} unit="bpm" caption="Most recent wearable observation" icon={HeartPulse} accent="green" />
-                  <MetricCard label="Sleep interval" value={fmt(wearable.sleep_minutes)} unit="min" caption="Provider-reported duration" icon={Moon} accent="amber" />
-                </div>
-                <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]">
-                  <Card>
-                    <CardHeader className="flex-row items-center justify-between space-y-0">
-                      <div><CardTitle>Glucose history</CardTitle><CardDescription className="mt-1">Recorded observations · {timeline.glucose.length} samples</CardDescription></div>
-                      <Badge variant="outline">HISTORICAL</Badge>
-                    </CardHeader>
-                    <CardContent><TrendChart timeline={timeline} /><p className="mt-3 text-[11px] text-muted-foreground">Historical source observations only. This chart is not a forecast or medical interpretation.</p></CardContent>
-                  </Card>
-                  <div className="grid gap-4">
-                    <Card>
-                      <CardHeader><CardTitle>Data coverage</CardTitle><CardDescription>Completeness of the selected record</CardDescription></CardHeader>
-                      <CardContent>
-                        <div className="flex items-end gap-2"><span className="text-4xl font-semibold tracking-tight tabular-nums">{score?.overall_score ?? "—"}</span><span className="pb-1 text-xs text-muted-foreground">/ 100</span></div>
-                        <Badge variant="secondary" className="mt-3">{(score?.status_label || "AWAITING DATA").replaceAll("_", " ")}</Badge>
-                        <p className="mt-3 text-xs leading-5 text-muted-foreground">Coverage only. It does not score glucose control, health, recovery, or medical readiness.</p>
-                      </CardContent>
-                    </Card>
-                    <Card className="axi-status-card">
-                      <CardHeader className="pb-3"><div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><BrainCircuit className="size-4 text-primary" /><CardTitle>Axi intelligence</CardTitle></div><Badge variant={runtime.connected ? "success" : "outline"}>{runtime.connected ? "Online" : "Offline"}</Badge></div><CardDescription>AI companion · local model runtime</CardDescription></CardHeader>
-                      <CardContent>
-                        <p className="text-xs leading-5 text-muted-foreground">{runtime.connected ? (runtime.detail || "A local model is ready to help explore the selected record.") : "Axi's chat activates when a supported local model server is connected. There is no hosted-model fallback."}</p>
-                        <div className="mt-3 flex items-center justify-between gap-2"><span className="truncate text-[10px] text-muted-foreground">{runtime.model || "Muse Glimmer 1.5 · compatible target"}</span><Button size="sm" variant="outline" onClick={() => setSection("axi")}>Open Axi <ArrowUpRight className="size-3.5" /></Button></div>
-                      </CardContent>
-                    </Card>
+                  <div className="record-empty">
+                    <p className="record-empty-title">No subject selected</p>
+                    <p className="record-empty-copy">Choose a subject in Connections to view its observations. No sample measurements are shown here.</p>
+                    <Button variant="outline" size="sm" onClick={() => setSection("connections")}>Open connections <ChevronRight className="size-3.5" /></Button>
                   </div>
-                </div>
-                <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                  <Card>
-                    <CardHeader><CardTitle>Selected record</CardTitle><CardDescription>Current descriptive signal snapshot</CardDescription></CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Subject ID</span><span className="font-mono text-xs">{current?.subject_id || "—"}</span></div>
-                      <Separator />
-                      <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Observed state label</span><span className="font-medium">{displayState(current?.observed_state)}</span></div>
-                      <Separator />
-                      <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Glucose samples · last 2h</span><span className="tabular-nums">{fmt(glucose.samples_2h)}</span></div>
-                      <Separator />
-                      <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Last updated</span><span className="text-xs">{when(current?.updated_at)}</span></div>
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardHeader><CardTitle>Recent context</CardTitle><CardDescription>Latest user-submitted journal entries</CardDescription></CardHeader>
-                    <CardContent className="space-y-3">
-                      {ambientEvents.slice(0, 3).length ? ambientEvents.slice(0, 3).map((event) => (
-                        <div key={event.event_id} className="flex gap-3">
-                          <div className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-muted"><FileText className="size-3.5 text-muted-foreground" /></div>
-                          <div className="min-w-0"><p className="text-xs font-medium capitalize">{event.category || "Context"}</p><p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{event.summary || event.raw_text}</p><p className="mt-1 text-[10px] text-muted-foreground">{when(event.timestamp)}</p></div>
+                )}
+                {current && (
+                  <div className="signal-record">
+                    <section className="signal-primary" aria-labelledby="primary-signal-title">
+                      <div className="signal-primary-header">
+                        <div>
+                          <p className="signal-eyebrow">PRIMARY SIGNAL</p>
+                          <h2 id="primary-signal-title" className="signal-primary-name">Glucose</h2>
                         </div>
-                      )) : <p className="py-5 text-center text-xs text-muted-foreground">No notes recorded for this subject yet.</p>}
-                    </CardContent>
-                  </Card>
-                </div>
+                        <div className="provenance-tag">
+                          <span>{sourceLabel(latestGlucosePoint?.source || glucose.source)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{ageLabel(latestGlucosePoint?.timestamp)}</span>
+                        </div>
+                      </div>
+                      <div className="signal-reading-row">
+                        <div className="signal-reading">
+                          <span className="signal-reading-value tabular-nums">{fmt(glucose.latest_mg_dl)}</span>
+                          <span className="signal-reading-unit">mg/dL</span>
+                        </div>
+                        <div className="signal-reading-time">
+                          <span className="signal-eyebrow">RECORDED AT</span>
+                          <time className="tabular-nums">{latestGlucosePoint ? when(latestGlucosePoint.timestamp) : "Timestamp unavailable"}</time>
+                        </div>
+                      </div>
+                      <div className="signal-chart-wrap">
+                        <TrendChart timeline={timeline} />
+                      </div>
+                      <p className="signal-footnote">Recorded observations only. No range, diagnosis, or treatment interpretation is applied by this view.</p>
+                    </section>
+
+                    <section className="signal-support" aria-label="Other recorded signals">
+                      <div className="signal-support-heading">
+                        <p className="signal-eyebrow">OTHER RECORDED SIGNALS</p>
+                        <p className="quiet-meta">Snapshot updated {when(current.updated_at)}</p>
+                      </div>
+                      <div className="signal-support-row">
+                        <div className="signal-support-item">
+                          <span className="signal-support-label">Heart rate variability</span>
+                          <span className="signal-support-value tabular-nums">{fmt(wearable.hrv_ms, 1)} <small>ms</small></span>
+                          <span className="signal-support-source">{sourceLabel(latestHrvPoint?.source || wearable.source)}</span>
+                        </div>
+                        <div className="signal-support-item">
+                          <span className="signal-support-label">Heart rate</span>
+                          <span className="signal-support-value tabular-nums">{fmt(wearable.heart_rate_bpm)} <small>bpm</small></span>
+                          <span className="signal-support-source">{sourceLabel(wearable.source)}</span>
+                        </div>
+                        <div className="signal-support-item">
+                          <span className="signal-support-label">Sleep duration</span>
+                          <span className="signal-support-value tabular-nums">{fmt(wearable.sleep_minutes)} <small>min</small></span>
+                          <span className="signal-support-source">{sourceLabel(wearable.source)}</span>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section className="axi-inline-context" aria-labelledby="axi-context-title">
+                      <div className="axi-inline-header">
+                        <div>
+                          <p className="signal-eyebrow">AXI / RECORD CONTEXT</p>
+                          <h2 id="axi-context-title">What the record contains</h2>
+                        </div>
+                        <span className={cx("runtime-status", runtime.connected && "runtime-status-connected")}>
+                          {runtime.connected ? "LOCAL MODEL AVAILABLE" : "LOCAL MODEL OFFLINE"}
+                        </span>
+                      </div>
+                      <p className="axi-inline-summary">
+                        {(explanation?.drivers || []).length
+                          ? explanation?.drivers?.slice(0, 2).join(" ")
+                          : "No rule-based explanatory details are available for this record yet."}
+                      </p>
+                      <div className="axi-inline-footer">
+                        <span>Deterministic record explanation · Not a medical interpretation</span>
+                        <Button variant="ghost" size="sm" onClick={() => {
+                          setChatInput("Summarize the sources, timestamps, and missing fields in this record.");
+                          setSection("axi");
+                        }}>Explore with Axi <ArrowUpRight className="size-3.5" /></Button>
+                      </div>
+                    </section>
+
+                    <section className="context-timeline">
+                      <div className="context-timeline-heading">
+                        <div><p className="signal-eyebrow">PERSONAL CONTEXT</p><h2>Recent notes</h2></div>
+                        <Button variant="ghost" size="sm" onClick={() => setSection("journal")}>Open journal <ArrowUpRight className="size-3.5" /></Button>
+                      </div>
+                      {ambientEvents.slice(0, 3).length ? (
+                        <ol className="context-list">
+                          {ambientEvents.slice(0, 3).map((event) => (
+                            <li key={event.event_id} className="context-list-item">
+                              <time className="context-list-time tabular-nums">{when(event.timestamp)}</time>
+                              <div className="context-list-body">
+                                <span className="context-list-category">{event.category || "Context"}</span>
+                                <p>{event.summary || event.raw_text}</p>
+                                {event.needs_review && <span className="context-review">Review requested</span>}
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : <p className="quiet-meta py-4">No context notes are recorded for this subject.</p>}
+                    </section>
+
+                    <div className="record-integrity-line">
+                      <span>DATA COVERAGE</span>
+                      <strong className="tabular-nums">{score?.overall_score == null ? "—" : `${score.overall_score}/100`}</strong>
+                      <span>Completeness index only · not a health score</span>
+                      <span className="record-integrity-separator">·</span>
+                      <span>Record updated {when(current.updated_at)}</span>
+                    </div>
+                  </div>
+                )}
               </TabsContent>
 
               <TabsContent value="mission">
@@ -730,57 +744,86 @@ export function App() {
               </TabsContent>
 
               <TabsContent value="signals">
-                <PageTitle eyebrow="SIGNAL EXPLORER" title="History & provenance" description="Review recorded glucose and wearable observations alongside the source and timestamp available in Axersa." />
-                <div className="grid gap-4 xl:grid-cols-2">
-                  <Card><CardHeader><div className="flex items-center justify-between gap-3"><div><CardTitle>Glucose observations</CardTitle><CardDescription>Chronological record · {timeline.glucose.length} observations</CardDescription></div><Badge variant="outline">SOURCE-TAGGED</Badge></div></CardHeader><CardContent><TrendChart timeline={timeline} /><p className="mt-2 text-[11px] text-muted-foreground">Each plotted point retains its source and timestamp in the underlying record.</p></CardContent></Card>
-                  <Card><CardHeader><div className="flex items-center justify-between gap-3"><div><CardTitle>HRV observations</CardTitle><CardDescription>Wearable history · {timeline.hrv.length} observations</CardDescription></div><Badge variant="outline">WEARABLE</Badge></div></CardHeader><CardContent><WearableTrendChart timeline={timeline} /><p className="mt-2 text-[11px] text-muted-foreground">Displayed as recorded; no readiness or recovery score is inferred from this chart.</p></CardContent></Card>
-                  <Card className="xl:col-span-2"><CardHeader><CardTitle>Record details</CardTitle><CardDescription>Descriptive values and provenance, not clinical assessment</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Glucose source</span><span>{glucose.source || "—"}</span></div>
-                    <Separator />
-                    <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">HRV source</span><span>{wearable.source || "—"}</span></div>
-                    <Separator />
-                    <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Variability CV</span><span>{glucose.variability_cv_percent == null ? "—" : fmt(glucose.variability_cv_percent, 1) + "%"}</span></div>
-                    <Separator />
-                    <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Observed state</span><span>{displayState(current?.observed_state)}</span></div>
-                  </CardContent></Card>
+                <PageTitle eyebrow="SIGNAL HISTORY / PROVENANCE" title="Recorded observations" description="Measurements are shown in their original sequence with the source and timestamp available to Axersa." />
+                <div className="signal-history-stack">
+                  <section className="signal-history-panel">
+                    <div className="signal-history-panel-heading">
+                      <div><p className="signal-eyebrow">01 / PRIMARY SIGNAL</p><h2>Glucose</h2><p>{timeline.glucose.length} recorded observations</p></div>
+                      <span className="provenance-tag">{sourceLabel(glucose.source)}</span>
+                    </div>
+                    <TrendChart timeline={timeline} />
+                    <p className="signal-footnote">Historical observations only. This chart does not assign clinical ranges or forecast values.</p>
+                  </section>
+                  <section className="signal-history-panel">
+                    <div className="signal-history-panel-heading">
+                      <div><p className="signal-eyebrow">02 / WEARABLE SIGNAL</p><h2>Heart rate variability</h2><p>{timeline.hrv.length} recorded observations</p></div>
+                      <span className="provenance-tag">{sourceLabel(wearable.source)}</span>
+                    </div>
+                    <WearableTrendChart timeline={timeline} />
+                    <p className="signal-footnote">Wearable observations as received. No readiness or recovery rating is inferred.</p>
+                  </section>
+                  <section className="signal-history-details">
+                    <div><span>Glucose source</span><strong>{sourceLabel(glucose.source)}</strong></div>
+                    <div><span>HRV source</span><strong>{sourceLabel(wearable.source)}</strong></div>
+                    <div><span>Glucose variability CV</span><strong className="tabular-nums">{glucose.variability_cv_percent == null ? "—" : `${fmt(glucose.variability_cv_percent, 1)}%`}</strong></div>
+                    <div><span>Observed software state</span><strong>{displayState(current?.observed_state)}</strong></div>
+                    <div><span>Record timestamp</span><strong className="tabular-nums">{when(current?.updated_at)}</strong></div>
+                  </section>
                 </div>
-                <Card className="mt-4"><CardHeader><CardTitle>Why this descriptive label?</CardTitle><CardDescription>Rule inputs returned by the explanation service</CardDescription></CardHeader><CardContent className="space-y-2">
-                  {(explanation?.drivers || []).length ? explanation?.drivers?.map((driver, index) => <div key={index} className="flex gap-2 text-sm text-muted-foreground"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{driver}</div>) : <p className="text-sm text-muted-foreground">No explanatory drivers are available for the selected record.</p>}
-                  {explanation?.trajectory?.note && <p className="border-t pt-3 text-xs leading-5 text-muted-foreground">{explanation.trajectory.note}</p>}
-                </CardContent></Card>
-                <Alert variant="info" className="mt-4">Axersa organizes source observations. It does not determine whether a measurement is safe, make a diagnosis, or recommend treatment.</Alert>
+                <section className="axi-inline-context mt-7">
+                  <div className="axi-inline-header">
+                    <div><p className="signal-eyebrow">AXI / RULE EXPLANATION</p><h2>Why this descriptive label appears</h2></div>
+                    <span className="quiet-meta">Deterministic output</span>
+                  </div>
+                  {(explanation?.drivers || []).length
+                    ? <ul className="axi-driver-list">{explanation?.drivers?.map((driver, index) => <li key={index}>{driver}</li>)}</ul>
+                    : <p className="axi-inline-summary">No explanatory drivers are available for this record.</p>}
+                  {explanation?.trajectory?.note && <p className="signal-footnote">{explanation.trajectory.note}</p>}
+                </section>
+                <p className="page-boundary-note">Axersa organizes source observations. It does not determine whether a measurement is safe, make a diagnosis, or recommend treatment.</p>
               </TabsContent>
 
               <TabsContent value="axi">
-                <section className="axi-hero mb-6 rounded-2xl p-6 sm:p-8"><div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="max-w-2xl"><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-blue-200">AXI · THE AI COMPANION FOR AXERSA</p><h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">A better way to explore<br /><em className="font-normal text-blue-200">your diabetes data.</em></h1><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Axi is designed to help people navigate their own recorded information: what arrived, when it arrived, which source provided it, and where the record has gaps.</p></div><div className="axi-avatar" aria-hidden="true"><BrainCircuit className="size-9" /><span className="axi-avatar-pulse" /></div></div><div className="mt-6 flex flex-wrap gap-2"><Badge className="border-white/20 bg-white/10 text-white">{runtime.connected ? "Local model connected" : "Local model not connected"}</Badge><Badge className="border-white/20 bg-white/10 text-white">Session-only conversation</Badge><Badge className="border-white/20 bg-white/10 text-white">No hosted fallback</Badge></div></section>
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.75fr)]">
-                  <Card>
-                    <CardHeader className="border-b"><div><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Axi conversation</CardTitle><CardDescription className="mt-1">Private to this session · not saved</CardDescription></div></CardHeader>
-                    <CardContent className="p-0">
-                      <div className="flex min-h-[330px] max-h-[470px] flex-col gap-3 overflow-y-auto bg-muted/30 p-4 sm:p-6" aria-live="polite">
-                        {chatMessages.map((item, index) => <div key={index} className={cx("flex max-w-[88%] gap-2.5", item.role === "user" && "ml-auto flex-row-reverse")}>
-                          <div className={cx("grid size-8 shrink-0 place-items-center rounded-lg text-xs font-bold", item.role === "assistant" ? "bg-primary text-primary-foreground" : "bg-slate-200 text-slate-700")}>{item.role === "assistant" ? "A" : "Y"}</div>
-                          <div className={cx("rounded-xl border px-3.5 py-3 text-sm leading-6 shadow-sm", item.role === "assistant" ? "bg-background" : "border-blue-100 bg-blue-50 text-blue-950")}>{item.content}</div>
-                        </div>)}
-                        {chatBusy && <div className="text-xs text-muted-foreground">Axi is preparing a response…</div>}
-                      </div>
-                      <form onSubmit={(event) => void sendMessage(event)} className="flex gap-2 border-t p-3 sm:p-4">
-                        <Input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={2000} placeholder={runtime.connected ? "Ask about your recorded signals…" : "Axi is not available yet"} disabled={!selected || !runtime.connected || chatBusy} />
-                        <Button type="submit" disabled={!selected || !runtime.connected || !chatInput.trim() || chatBusy}>Send <ChevronRight className="size-4" /></Button>
-                      </form>
-                      {!runtime.connected && <p className="px-4 pb-4 text-xs leading-5 text-muted-foreground">Axi becomes available when a local model is connected. No cloud fallback is used.</p>}
-                    </CardContent>
-                  </Card>
-                  <div className="space-y-4">
-                    <Card><CardHeader><CardTitle>How Axersa's AI layer is designed</CardTitle><CardDescription>Deterministic foundation · assistive AI on top</CardDescription></CardHeader><CardContent className="space-y-4 text-xs leading-5 text-muted-foreground">
-                      <div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><Activity className="size-4" /></span><div><p className="font-semibold text-foreground">1. Signals stay grounded</p><p>Source adapters and deterministic processing preserve measurements, units, timestamps, and provenance.</p></div></div>
-                      <div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><Database className="size-4" /></span><div><p className="font-semibold text-foreground">2. Axersa organizes the record</p><p>Observations and context are brought into a coherent, inspectable timeline.</p></div></div>
-                      <div className="flex gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><BrainCircuit className="size-4" /></span><div><p className="font-semibold text-foreground">3. Axi helps navigate it</p><p>Local AI can help explain recorded fields and descriptive summaries without inventing missing data.</p></div></div>
-                      <Separator />
-                      <p><span className="font-semibold text-foreground">Model direction:</span> Muse Glimmer 1.5 is a local inference target for supported hardware. This environment does not claim that Muse is installed or running.</p>
-                    </CardContent></Card>
-                    <Alert variant="info">Axi is informational only. It does not diagnose, interpret readings as safe or unsafe, recommend food, exercise, medication or insulin changes, or perform emergency triage.</Alert>
+                <PageTitle
+                  eyebrow="AXI / LOCAL COMPANION"
+                  title="Axi"
+                  description="Explore the information in this record. Axi works from the selected source data and does not replace clinical care."
+                  action={<span className={cx("runtime-status", runtime.connected && "runtime-status-connected")}>{runtime.connected ? "LOCAL MODEL AVAILABLE" : "LOCAL MODEL OFFLINE"}</span>}
+                />
+                <section className="axi-workspace">
+                  <div className="axi-workspace-intro">
+                    <span className="axi-wordmark">A<span>.</span></span>
+                    <div><h2>Record exploration</h2><p>Session-only conversation · not saved to the audit ledger</p></div>
                   </div>
+                  <div className="axi-conversation" aria-live="polite">
+                    {chatMessages.map((item, index) => (
+                      <div key={index} className={cx("axi-message", item.role === "user" && "axi-message-user")}>
+                        <span className="axi-message-role">{item.role === "assistant" ? "AXI" : "YOU"}</span>
+                        <p>{item.content}</p>
+                      </div>
+                    ))}
+                    {chatBusy && <p className="quiet-meta">Preparing response…</p>}
+                  </div>
+                  <div className="axi-prompts">
+                    <span className="signal-eyebrow">SUGGESTED QUESTIONS</span>
+                    <div className="axi-prompt-list">
+                      {[
+                        "Summarize the sources and timestamps in this record.",
+                        "Which fields are missing or incomplete?",
+                        "Explain the descriptive labels shown here."
+                      ].map((prompt) => (
+                        <Button key={prompt} size="sm" variant="outline" disabled={!runtime.connected || !selected || chatBusy} onClick={() => setChatInput(prompt)}>{prompt}</Button>
+                      ))}
+                    </div>
+                  </div>
+                  <form onSubmit={(event) => void sendMessage(event)} className="axi-compose">
+                    <Input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={2000} placeholder={runtime.connected ? "Ask about this record…" : "Local model is not connected"} disabled={!selected || !runtime.connected || chatBusy} />
+                    <Button type="submit" variant="default" disabled={!selected || !runtime.connected || !chatInput.trim() || chatBusy}>Send</Button>
+                  </form>
+                  {!runtime.connected && <p className="page-boundary-note">Axi's language model is unavailable in this environment. Conversation stays disabled until a supported loopback model runtime is connected. No hosted fallback is used.</p>}
+                </section>
+                <div className="axi-scope-note">
+                  <p><strong>Scope.</strong> Axi can organize source names, timestamps, units, data coverage, and deterministic descriptive explanations. It does not diagnose, classify measurements as safe or unsafe, recommend food, exercise, medication or insulin changes, or perform emergency triage.</p>
                 </div>
               </TabsContent>
 
