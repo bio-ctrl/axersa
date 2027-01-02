@@ -1,6 +1,6 @@
 # Axersa — NVIDIA Strategic Funding Thesis
 
-**Status:** Internal fundraising strategy draft  
+**Status:** PARKED — historical internal strategy only; NVIDIA is not an active target at this stage.  
 **Date:** 2027-01-01  
 **Primary capital ask:** $10,000,000 direct strategic investment from NVIDIA / NVentures  
 **Primary strategic target:** NVIDIA / NVentures  
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. The ambition
+## Status note — 2027-01-01\n\nThis document is retained as an internal historical strategy draft. The founder has chosen to pause the NVIDIA/NVentures track and prioritize product proof, real user value, diabetes ecosystem relationships, and platform readiness. Do not use this document as current outreach material. Do not imply any NVIDIA contact, endorsement, application, or investment.\n\n## 1. The ambition
 
 Axersa is being built toward a hardware-agnostic health-signal intelligence platform, starting with diabetes.
 
