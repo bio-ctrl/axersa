@@ -562,3 +562,19 @@ This is recorded as developer-reported local verification. No application startu
 - This validates build output and server route delivery for the code head. It does not replace interactive browser/responsive QA, actual provider authorization, live local-model inference, clinical validation, or production security review.
 
 **Project state:** This addendum documents only the UI component/frontend work on `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged. The local Codespaces workspace still needs to pull the remote branch and run the documented frontend build before restarting FastAPI.
+
+### Mission page and primary navigation cleanup — 2027-01-01
+
+**Product experience:**
+- Removed the visible **Open classic dashboard** link from the new React sidebar. The legacy dashboard remains available at `/legacy` as a compatibility and regression-testing route; it is no longer presented as a normal destination in the primary product navigation.
+- Added an **Our mission** destination to the React navigation and mobile section tabs.
+- Added a product-purpose page explaining Axersa's mission: make fragmented metabolic-health data easier to understand by organizing authorized glucose observations, wearable signals, and user-chosen context into one coherent, source-attributed picture.
+- Added the long-term vision of a trusted, hardware-agnostic context layer; the strategic thesis for building on existing devices; and the connect → organize → add context → explain → share-with-control product loop.
+- Added near-term, next-stage, and long-term goals; quality measures for reliability, data integrity, user value, and trust/safety; and explicit reminders that provider access, clinical validity, and production security remain unproven.
+- The page labels the strategy as a hypothesis to validate, not a guaranteed outcome. It does not turn founder ambition into a medical or market claim.
+
+**Implementation commit:** `f2903001fe129a8f863383f9e11cba6ef3c10976` — `web/ui/src/App.tsx`.
+
+**Source-level checks:** The intended mission section and navigation item are present; the visible legacy-dashboard link is absent. Full frontend build, automated suite, and boot-smoke verification are pending the CI run for this change.
+
+**Boundaries:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged. The `/legacy` compatibility route is retained. The local Codespaces checkout must pull the updated feature branch before it contains these changes.
