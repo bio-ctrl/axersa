@@ -598,3 +598,17 @@ The document records:
 **Verification state:** The document was created on the feature branch. The frontend CI for the preceding UI commit is running; final verification of the latest branch head remains pending.
 
 **Boundaries:** PR #1 remains open and unmerged, targeting `main`. `main` remains unchanged. All changes are limited to `feat/ambient-context-score`; the local Codespaces checkout must pull the branch to receive them.
+
+### Mission UI verification — 2027-01-02
+
+**Verified application change:** Mission-page and sidebar changes from application commit `f2903001fe129a8f863383f9e11cba6ef3c10976` were included in feature-branch head `f326c1ee5e02946f613a5550f047d56b52dcc3ff`.
+
+**CI evidence:**
+- Push run [53225647296](https://github.com/bio-ctrl/axersa/actions/runs/53225647296), run 113: **success**.
+- Pull-request run [53225651792](https://github.com/bio-ctrl/axersa/actions/runs/53225651792), run 114: **success**.
+- Both jobs passed in each run: the React/Vite production build, Python compilation and JavaScript syntax check, the automated test suite (**71 passed, 1 warning**), and FastAPI boot-smoke route checks.
+- Boot-smoke exercised the React root, the retained `/legacy` route, the built UI asset, and ledger verification. This is automated build and route verification, not interactive browser QA.
+
+**Documentation follow-up:** `docs/PRODUCT_VISION.md` was added in commit `c63b78ccb1507d44dd2b74c3c81bb45f89e775b2`. It is documentation-only; the dashboard source did not change after the application code verified above. A follow-up CI run for that documentation commit was still in progress at this entry.
+
+**Current boundaries:** PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`. Feature-branch status and product-vision changes are committed remotely; the local Codespaces checkout is not updated until the branch is pulled. Interactive desktop/mobile browser QA and live provider-account verification remain open.
