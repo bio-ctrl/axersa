@@ -46,12 +46,13 @@ type Section = "overview" | "mission" | "signals" | "axi" | "connections" | "jou
 
 const navItems: { value: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { value: "overview", label: "Workspace", icon: LayoutDashboard },
+  { value: "mission", label: "Vision", icon: Target },
   { value: "connections", label: "Sources", icon: Link2 },
   { value: "journal", label: "Context", icon: FileText }
 ];
 const sectionTitles: Record<Section, string> = {
   overview: "Workspace",
-  mission: "Product vision",
+  mission: "Vision",
   signals: "Signal history",
   axi: "Axi",
   connections: "Sources",
@@ -506,7 +507,7 @@ export function App() {
         <aside className="ax-sidebar">
           <button type="button" className="ax-brand" onClick={() => setSection("overview")} aria-label="Axersa overview">
             <span className="ax-brand-mark">A<span>.</span></span>
-            <span className="ax-brand-copy"><strong>AXERSA</strong><small>DIABETES SIGNAL INTELLIGENCE</small></span>
+            <span className="ax-brand-copy"><strong>AXERSA</strong><small>METABOLIC SIGNAL INTELLIGENCE</small></span>
           </button>
 
           <div className="ax-sidebar-divider" />
@@ -542,7 +543,7 @@ export function App() {
         <section className="ax-workspace">
           <header className="ax-topbar">
             <div className="ax-topbar-leading">
-              <span className="ax-topbar-kicker">AXERSA / PERSONAL SIGNALS</span>
+              <span className="ax-topbar-kicker">AXERSA / SIGNAL INTELLIGENCE</span>
               <span className="ax-topbar-current">{sectionTitles[section]}</span>
             </div>
             <div className="ax-topbar-actions">
@@ -564,9 +565,9 @@ export function App() {
                   <div className="ax-data-canvas">
                     <div className="ax-dashboard-heading">
                       <div>
-                        <p className="ax-dashboard-eyebrow">YOUR SIGNAL WORKSPACE</p>
-                        <h1>Your signals, in context.</h1>
-                        <p>Glucose, wearable observations, and personal context in one clear view.</p>
+                        <p className="ax-dashboard-eyebrow">THE SIGNAL LAYER FOR METABOLIC HEALTH</p>
+                        <h1>Every signal. One connected picture.</h1>
+                        <p>Glucose, wearable observations, and personal context—organized in one clear record with the source and timestamp behind every signal. Built to start with diabetes and grow into infrastructure connected health products can build on.</p>
                       </div>
                       <Button variant="outline" size="sm" onClick={() => setSection("signals")}>History <ArrowUpRight className="size-3.5" /></Button>
                     </div>
@@ -574,7 +575,7 @@ export function App() {
                     {!current && (
                       <div className="record-empty">
                         <p className="record-empty-title">No subject selected</p>
-                        <p className="record-empty-copy">Choose a subject in Data sources to view its observations. No sample measurements are shown here.</p>
+                        <p className="record-empty-copy">Open Sources to choose a record or connect an authorized provider. No example measurements are fabricated here.</p>
                         <Button variant="outline" size="sm" onClick={() => setSection("connections")}>Open data sources <ChevronRight className="size-3.5" /></Button>
                       </div>
                     )}
@@ -679,7 +680,7 @@ export function App() {
                       </span>
                     </div>
                     <div className="ax-axi-intro">
-                      <p>Explore what is in your record, where it came from, and what may be missing.</p>
+                      <p>See what was recorded, where it came from, and which parts of the picture are still missing.</p>
                       <small>{runtime.connected ? (runtime.model || runtime.runtime || "Local inference connected") : "No local model detected · no cloud fallback"}</small>
                     </div>
                     <div className="ax-axi-transcript" aria-live="polite">
@@ -707,25 +708,25 @@ export function App() {
 
               <TabsContent value="mission">
                 <PageTitle
-                  eyebrow="WHY AXERSA EXISTS"
-                  title={<>More context.<br /><span className="text-primary">Less fragmentation.</span></>}
-                  description="Our mission, the product thesis behind it, and the evidence we must earn before making bigger promises."
+                  eyebrow="THE LONG GAME"
+                  title={<>Start with diabetes.<br /><span className="text-primary">Build the signal layer.</span></>}
+                  description="Build a product people trust today—and the signal infrastructure connected health products can build on tomorrow."
                 />
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2"><Target className="size-5 text-primary" /> Our mission</CardTitle>
+                      <CardTitle className="flex items-center gap-2"><Target className="size-5 text-primary" /> The mission</CardTitle>
                       <CardDescription>What Axersa exists to do</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <p className="text-lg font-medium leading-8 tracking-tight">
-                        Make fragmented metabolic-health data easier to understand by bringing a person's authorized glucose observations, wearable signals, and self-chosen daily context into one coherent, source-attributed picture.
+                        Give people one clear, source-attributed view of glucose observations, wearable signals, and the context they choose to add—without making them piece their story together across disconnected apps.
                       </p>
                       <Separator />
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Our long-term vision</p>
                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                          Become a trusted, hardware-agnostic context layer that gives people control of their information, makes every observation traceable, and helps them share better-organized context with the care teams they choose.
+                          Become a trusted, hardware-agnostic signal layer: permissioned connectors, normalized observations, preserved provenance, and developer tools that let other health products build on one dependable foundation.
                         </p>
                       </div>
                     </CardContent>
@@ -733,7 +734,7 @@ export function App() {
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" /> Why this could work</CardTitle>
-                      <CardDescription>Our strategic thesis—not a proven outcome</CardDescription>
+                      <CardDescription>The product thesis we intend to prove</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-4">
@@ -773,7 +774,7 @@ export function App() {
                     </CardContent>
                   </Card>
                   <Card>
-                    <CardHeader><CardTitle>Our goals</CardTitle><CardDescription>Ambitious direction, measurable execution</CardDescription></CardHeader>
+                    <CardHeader><CardTitle>Execution roadmap</CardTitle><CardDescription>Ambition, translated into proof</CardDescription></CardHeader>
                     <CardContent className="space-y-4">
                       <div>
                         <Badge variant="success">Now</Badge>
@@ -801,6 +802,31 @@ export function App() {
                     <div><p className="text-sm font-medium">Data integrity</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Every observation keeps its source, timestamp, units, and traceable history.</p></div>
                     <div><p className="text-sm font-medium">User value</p><p className="mt-1 text-xs leading-5 text-muted-foreground">People understand the summaries, choose to return, and find the workflow worth using.</p></div>
                     <div><p className="text-sm font-medium">Trust and safety</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Consent, privacy, security, accessibility, and clear product limits hold up under review.</p></div>
+                  </CardContent>
+                </Card>
+
+
+                <Card className="mt-4 ax-commercial-panel">
+                  <CardHeader>
+                    <CardTitle>One foundation. Multiple paths to scale.</CardTitle>
+                    <CardDescription>A commercial strategy to validate—not revenue or contracts already secured.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="ax-commercial-grid">
+                    <div className="ax-commercial-card">
+                      <span>01 / PRODUCT</span>
+                      <h3>A product people choose.</h3>
+                      <p>Earn trust with a useful, clear diabetes-first experience built around a person's own data.</p>
+                    </div>
+                    <div className="ax-commercial-card">
+                      <span>02 / PLATFORM</span>
+                      <h3>Infrastructure others can build on.</h3>
+                      <p>Grow through permissioned connectors, APIs, SDKs, and platform partnerships.</p>
+                    </div>
+                    <div className="ax-commercial-card">
+                      <span>03 / ENTERPRISE</span>
+                      <h3>Contracts earned through proof.</h3>
+                      <p>Future enterprise licensing depends on reliability, measurable customer value, privacy safeguards, and independent security review.</p>
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -942,7 +968,7 @@ export function App() {
             </Tabs>
 
             <footer className="ax-footer">
-              <span>AXERSA · SIGNAL INTELLIGENCE</span>
+              <span>AXERSA · METABOLIC SIGNAL INFRASTRUCTURE</span>
               <span>INFORMATIONAL ONLY · NOT A MEDICAL DEVICE</span>
             </footer>
           </main>
