@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Activity, Check, ChevronRight, CircleHelp, Database, FileText, HeartPulse,
+  Activity, Check, ChevronRight, CircleHelp, FileText, HeartPulse,
   Compass, LayoutDashboard, Link2, LogOut, Moon, ShieldCheck, Sparkles, Target, Waves
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -164,6 +164,29 @@ function TrendChart({ timeline }: { timeline: Timeline }) {
           <p className="max-w-xs text-xs text-muted-foreground">Connect an authorized source or start the labeled demo stream to populate this chart.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+function WearableTrendChart({ timeline }: { timeline: Timeline }) {
+  const chartData = useMemo(() => (timeline.hrv || []).map((point) => ({
+    time: when(point.timestamp), hrv: Number(point.value), source: point.source || "unknown"
+  })).filter((point) => Number.isFinite(point.hrv)), [timeline.hrv]);
+  return chartData.length ? (
+    <ChartContainer id="hrv-history" config={{ hrv: { label: "HRV", color: "hsl(var(--chart-4))" } }} className="h-48 w-full !aspect-auto">
+      <LineChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} accessibilityLayer>
+        <CartesianGrid vertical={false} strokeDasharray="3 5" />
+        <XAxis dataKey="time" tickLine={false} axisLine={false} tickMargin={9} minTickGap={28} />
+        <YAxis tickLine={false} axisLine={false} tickMargin={8} width={42} />
+        <RechartsTooltip cursor={{ stroke: "hsl(var(--border))", strokeDasharray: "4 4" }} content={<ChartTooltipContent />} />
+        <Line dataKey="hrv" type="monotone" stroke="var(--color-hrv)" strokeWidth={2.25} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "hsl(var(--background))" }} />
+      </LineChart>
+    </ChartContainer>
+  ) : (
+    <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 text-center">
+      <Waves className="size-5 text-muted-foreground/60" />
+      <p className="text-sm font-medium text-foreground">No HRV history available</p>
+      <p className="max-w-xs text-xs text-muted-foreground">This panel appears when timestamped wearable observations are present.</p>
     </div>
   );
 }
@@ -697,9 +720,10 @@ export function App() {
 
               <TabsContent value="signals">
                 <PageTitle eyebrow="SIGNAL EXPLORER" title="History & provenance" description="Review recorded glucose and wearable observations alongside the source and timestamp available in Axersa." />
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]">
-                  <Card><CardHeader><CardTitle>Glucose observations</CardTitle><CardDescription>Chronological record · {timeline.glucose.length} observations</CardDescription></CardHeader><CardContent><TrendChart timeline={timeline} /></CardContent></Card>
-                  <Card><CardHeader><CardTitle>Record details</CardTitle><CardDescription>Descriptive values, not clinical assessment</CardDescription></CardHeader><CardContent className="space-y-4">
+                <div className="grid gap-4 xl:grid-cols-2">
+                  <Card><CardHeader><div className="flex items-center justify-between gap-3"><div><CardTitle>Glucose observations</CardTitle><CardDescription>Chronological record · {timeline.glucose.length} observations</CardDescription></div><Badge variant="outline">SOURCE-TAGGED</Badge></div></CardHeader><CardContent><TrendChart timeline={timeline} /><p className="mt-2 text-[11px] text-muted-foreground">Each plotted point retains its source and timestamp in the underlying record.</p></CardContent></Card>
+                  <Card><CardHeader><div className="flex items-center justify-between gap-3"><div><CardTitle>HRV observations</CardTitle><CardDescription>Wearable history · {timeline.hrv.length} observations</CardDescription></div><Badge variant="outline">WEARABLE</Badge></div></CardHeader><CardContent><WearableTrendChart timeline={timeline} /><p className="mt-2 text-[11px] text-muted-foreground">Displayed as recorded; no readiness or recovery score is inferred from this chart.</p></CardContent></Card>
+                  <Card className="xl:col-span-2"><CardHeader><CardTitle>Record details</CardTitle><CardDescription>Descriptive values and provenance, not clinical assessment</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Glucose source</span><span>{glucose.source || "—"}</span></div>
                     <Separator />
                     <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">HRV source</span><span>{wearable.source || "—"}</span></div>
