@@ -612,3 +612,29 @@ The document records:
 **Documentation follow-up:** `docs/PRODUCT_VISION.md` was added in commit `c63b78ccb1507d44dd2b74c3c81bb45f89e775b2`. It is documentation-only; the dashboard source did not change after the application code verified above. A follow-up CI run for that documentation commit was still in progress at this entry.
 
 **Current boundaries:** PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`. Feature-branch status and product-vision changes are committed remotely; the local Codespaces checkout is not updated until the branch is pulled. Interactive desktop/mobile browser QA and live provider-account verification remain open.
+
+
+### Consumer dashboard simplification — 2027-01-02
+
+**Implementation commit:** `f98be59716545cc116e15ee0fd37a8aae73405c8` — `web/ui/src/App.tsx`.
+
+**Product decisions and UI changes:**
+- Removed the global WebSocket `CONNECTED` / `RECONNECTING` badge, the `DEMO AVAILABLE` mode badge, the top-level manual Refresh button, and the visible Start/Stop demo controls. WebSocket reconnect and data refresh continue automatically in the background.
+- Removed the Axi `OFFLINE` / `LOCAL MODEL ONLINE` status badge and the separate runtime-status panel. The overview Axi card is now a quiet description rather than another navigation button.
+- Kept the local-model limitation transparent with a low-emphasis inline note on the Axi conversation page. Chat input and Send are disabled until a local model is actually connected; no cloud fallback is claimed.
+- Replaced the Suggested prompts buttons with static descriptions of Axi's informational scope.
+- Removed the raw Audit trail tab and “Most recent 50 events” table from the customer-facing navigation. A 50-event raw ledger dump is useful for engineering investigations, integrity review, and incident traceability, but is not a required daily-use feature.
+- Moved the conditional Sign out control into the sidebar footer. Essential user actions remain where needed: connect/sync/disconnect authorized providers, save an explicitly consented context note, and send an available Axi message.
+
+**Preserved backend capabilities and safety boundaries:**
+- The append-only ledger, hash-chain verification, `GET /api/ledger`, `GET /api/ledger/verify`, and synthetic demo API endpoints remain in the backend. This UI change does not delete audit records or disable developer verification.
+- The React app no longer requests the raw ledger or hash-chain verification on every state refresh, reducing unnecessary requests.
+- Synthetic demo remains a development/testing capability and is no longer promoted as a normal end-user action.
+- The Axi chat cannot be submitted while its local runtime is unavailable; it remains informational and cannot diagnose or recommend treatment.
+
+**Source-level verification:**
+- Re-fetched the updated React source from the feature branch and confirmed that it no longer contains the raw ledger query/table, the “Most recent 50 events” label, the top-level Refresh action, Start demo, the DEMO AVAILABLE label, the global connection badge, the Axi offline badge, or the Audit trail navigation entry.
+- Frontend production build, automated tests, and FastAPI boot-smoke for this implementation commit: **pending CI** at the time of this log entry.
+- Interactive browser/responsive QA and live provider-account verification remain outstanding.
+
+**Boundaries:** Changes are limited to `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged. The local Codespaces checkout must pull the new remote commit before it contains this UI update.
