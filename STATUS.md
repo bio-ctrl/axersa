@@ -1141,3 +1141,13 @@ This validates the software build and automated tests for the named application 
 - Before this documentation commit, feature head `6cee5fc47bc09687be8d8e86b48f1ce25b34aa73` had successful GitHub Actions runs [53243507722](https://github.com/bio-ctrl/axersa/actions/runs/53243507722) (push) and [53243511657](https://github.com/bio-ctrl/axersa/actions/runs/53243511657) (pull request). Both ran the React dashboard build, Python compilation, JavaScript syntax check, automated test job, and FastAPI boot-smoke successfully.
 - The documentation change requires a fresh CI run; no post-change CI result is claimed in this entry.
 - Work remains on `feat/ambient-context-score`. PR #1 remains open and unmerged. `main` remains unchanged.
+
+
+### NVIDIA funding ask clarified — direct $10M strategic investment — 2027-01-01
+
+The fundraising thesis was sharpened to match the founder's explicit ambition:
+- **Primary ask:** a direct **$10,000,000 strategic investment from NVIDIA / NVentures**.
+- **Alternative structure:** an NVIDIA-led $10 million financing round with selected strategic co-investors if NVIDIA prefers a syndicated structure.
+- This is an intentionally ambitious founder target, not an NVIDIA commitment, valuation, offer, or evidence of contact. The case must be earned through product reliability, real user and buyer evidence, a measurable NVIDIA-specific technical advantage, and credible privacy/security readiness.
+- Updated `docs/fundraising/NVIDIA_STRATEGIC_FUNDING_THESIS.md` in commit `455481ac69312784afb82e32c52eba1a5613ac22`.
+- No product code or `main` branch changes were made. PR #1 remains open and unmerged.
