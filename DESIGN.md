@@ -9,7 +9,7 @@ The visual reference is Meuze's live product website: a compact horizontal heade
 - **Canvas:** warm off-white (#F7F7F3) with crisp white panels.
 - **Surfaces:** large rounded panels, subtle shadows, clear spacing, and very few decorative borders. Remove the persistent left sidebar and redundant stacked status bars.
 - **Navigation:** one compact horizontal header with Workspace, Sources, Context, Vision, a concise Axi action, and truthful runtime/connection status.
-- **Typography:** bold, large, high-contrast system sans-serif headlines; plain-language section titles; prominent tabular readings; comfortable supporting text. Metadata stays secondary but readable.
+- **Typography:** use the native system UI font stack (`-apple-system`, `Segoe UI Variable`, `Segoe UI`, `system-ui`) so the product does not depend on a missing external font. Display headlines use balanced line breaks, deliberate weight, open leading, and restrained tracking—not ultra-heavy weights or compressed letter spacing. Body copy and workflow descriptions stay comfortably readable; metadata remains secondary without dropping below a legible size.
 - **Composition:** a compact horizontal header; an editorial hero with original animated signal artwork; proof points derived only from the selected record and actual runtime; a source-status strip; an interactive four-step walkthrough; the dominant glucose record and time-series; supporting wearable signals; recent context; a full-width Axi companion panel; and a closing source-connection action.
 - **Signal colors:** deep teal identifies glucose, purple identifies HRV, coral identifies heart rate, and indigo identifies sleep. These colors represent signal categories only; they must never imply a physiological status or treatment threshold.
 - **Charts:** keep Recharts and the existing continuous time axis. Use restrained area fills, legible ticks, clear units, and source/timestamp tooltips. Glucose and HRV remain on separate charts and scales.
@@ -65,11 +65,13 @@ Synthetic demo observations must remain clearly labeled as synthetic. Missing va
 
 ## Navigation and responsive behavior
 
-- Desktop: compact left navigation, focused content canvas, docked Axi panel.
+- Desktop: compact horizontal navigation, a focused full-width content canvas, and the Axi companion below the primary record.
 - Tablet: the Axi panel remains below the record and uses a single-column layout.
 - Mobile: brand and three compact navigation links, followed by a single-column workspace.
 - History remains reachable through the History action.
 - Sources and Context remain accessible without adding separate top-level pages for every technical detail.
+- Switching workspace sections resets the viewport to the top of the newly selected section after the tab content renders. All primary CTAs use this shared navigation behavior so they never inherit the previous page's scroll offset.
+- In-page anchors, including “See how it works,” reserve space for the sticky header at desktop and mobile breakpoints.
 - Preserve visible focus states, keyboard usability, chart labels, and reduced-motion support.
 
 ## Component and repository choices
