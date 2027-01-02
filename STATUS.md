@@ -828,3 +828,37 @@ The run validates the application code at `3d99b3c`. Subsequent changes through 
 This CI run validates the application source at `c8923a8`. Interactive browser/responsive QA remains outstanding. No live Muse inference, live provider account, clinical validity, HIPAA compliance, independent security certification, or production readiness is claimed.
 
 **Repository boundary:** All changes are on `feat/ambient-context-score`. PR #1 remains open and unmerged; `main` remains unchanged.
+
+
+### Night Signal glass workspace, provenance charts, and docked Axi — 2027-01-02
+
+**Implementation**
+- Recovered the complete dashboard JSX after the intermediate shell rewrite removed the main content. Restored Overview, Product vision, Signal history, Axi, Data sources, Personal context, and the unlock dialog.
+- Replaced the plain alabaster navigation with a dark, layered glass workspace: persistent desktop navigation, responsive compact navigation, a translucent top bar, restrained sea-glass accent, and status indicators tied to actual runtime state.
+- Rebuilt Overview as a record canvas + docked Axi companion rail. The rail displays the current subject, available source labels, session-only transcript, suggested record-exploration prompts, composer, and the actual local inference route.
+- Kept the dedicated Axi page while making Axi persistently available beside the primary record on Overview. Sign-out remains accessible in the compact/mobile header.
+- Reworked glucose and HRV charts to use timestamp coordinates on a continuous time axis. Tooltips expose the recorded timestamp, value/unit, and the point's source. Glucose and HRV remain separate streams with separate units and axes.
+- Preserved existing provider, journal, audit, session, and API flows. No new package or external runtime was added.
+- Added a design-reference review to `DESIGN.md`, including license notes and the distinction between copied code and architecture/design inspiration.
+
+**Reference review**
+- Reviewed Tremor's React analytics patterns (Apache-2.0), Tidepool Tideline/Viz's diabetes timeline patterns (BSD-2-Clause), the shadcn dashboard structure (MIT), and Medorb's runtime-state indicator (MIT).
+- Reviewed Nightscout Nocturne, the Medical Dashboard, House of Dermatology, EPAM MRI Viewer, and DenCT as product/layout references. No third-party application source was copied.
+- Kept Recharts and Axersa's local shadcn-style components. Tideline targets an older React/D3 stack and was not added as a dependency.
+
+**Data, safety, and evidence boundaries**
+- The current API supplies glucose and HRV timestamped history, a wearable snapshot, and personal context notes. It does not yet supply normalized meal, activity/workout, or insulin event lanes; those have not been fabricated in the UI.
+- No target-range bands, TIR claims, glucose traffic-light states, diagnosis, treatment guidance, or medical interpretation were added. The accent palette represents UI/runtime state only.
+- The header and Axi rail display a model name only when the local companion status endpoint reports one. Muse Glimmer 1.5 remains a documented target unless that runtime is actually detected. No hosted-model fallback is represented.
+- A chart-point citation/highlight interaction is deferred until Axi responses can return structured timestamp-linked references. The current companion contract returns free text and is not enough to identify a precise chart interval reliably.
+
+**Implementation commits**
+- `5c30ff58413e57f4a3a5a2793df9c756d4e08760` — restore complete application shell and split-pane Overview/Axi.
+- `227e0957c353e0c3f5fef0888cbe7913a51cf049` — dark glass design system and provenance-aware chart styling.
+- `8c695cd3a769029a00cf23ce92a0126eb8dbf4a5` — design-system and reference documentation.
+- `423e62d65f02365f967378d0b1364a2c8e970e2d` — preserve sign-out in compact navigation.
+- `cf26ce1b2613b416d2256d815bc392d19cc8b00f` — final compact-header styling.
+
+**Verification:** CI for the glass dashboard, chart, documentation, and responsive-header commits was still running at the time of this entry. No final verification result is claimed here. Interactive browser/responsive visual QA also remains outstanding.
+
+**Repository boundary:** Feature branch only. PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`.
