@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity, ArrowUpRight, BrainCircuit, ChevronRight, FileText,
-  Compass, LayoutDashboard, Link2, LogOut, ShieldCheck, Sparkles, Target, Waves
+  Compass, LayoutDashboard, Link2, LogOut, Sparkles, Target, Waves
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 import {
@@ -442,11 +442,6 @@ export function App() {
       setSnapshot((data) => data.subjects.some((item) => item.subject_id === value) ? data : { subjects: [...data.subjects, { subject_id: value }] });
     }
   }
-
-  const sectionTitles: Record<Section, string> = {
-    overview: "Overview", mission: "Our mission", signals: "Signal history",
-    axi: "Axi companion", connections: "Connections", journal: "Journal"
-  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
