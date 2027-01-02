@@ -1073,3 +1073,18 @@ The successful run validates the interactive editorial journey, animated signal 
 - No deployment was made. No live provider connectivity, signed/on-device HealthKit app, live Muse runtime, clinical validity, HIPAA compliance, independent security certification, or production readiness is claimed.
 
 **Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
+
+### Typography and section-navigation CI verification — 2027-01-02
+
+**Verified application revision:** 2f06c3cb7f34d522ec7e8956f8bbb3b720dd0e6e (contains the navigation, typography, CSS, and DESIGN.md changes above).
+
+**GitHub Actions evidence:** [run 53242930726](https://github.com/bio-ctrl/axersa/actions/runs/53242930726), run 254, completed successfully:
+- React / TypeScript / Vite production dashboard build: **passed**.
+- Python compilation: **passed**.
+- Legacy dashboard JavaScript syntax check: **passed**.
+- Automated test suite: **73 passed, 1 Starlette/httpx deprecation warning**.
+- FastAPI boot-smoke: **passed**; the health endpoint, root dashboard, legacy route, built UI asset route, and ledger verification route returned HTTP 200 / valid responses.
+
+This validates the software build and automated tests for the named application revision. It does not validate the visual result in an interactive desktop/mobile browser; that review still needs the user's Codespace/browser. No deployment was made.
+
+**Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
