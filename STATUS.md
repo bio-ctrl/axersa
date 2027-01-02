@@ -876,3 +876,37 @@ This CI run validates the application source at `c8923a8`. Interactive browser/r
 The successful run validates application source through `cf26ce1`. The later `STATUS.md` append does not change application source. Browser-interactive testing, responsive visual review, and chart interaction QA have not yet been performed. This CI result does not establish live provider connectivity, live Muse inference, clinical validity, HIPAA compliance, security certification, or production readiness.
 
 **Repository boundary:** Feature branch only. PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`.
+
+
+### Signal Workspace simplification — 2027-01-02
+
+**Design direction:** Reworked the Axersa interface around the compact workspace hierarchy and dark visual language of the supplied Tiera and Ceres references. These were used as design references only; no third-party application source was copied.
+
+**Application changes**
+- Reduced visible primary navigation to three destinations: **Workspace**, **Sources**, and **Context**.
+- Kept Signal History available as a drill-down from the main workspace.
+- Kept Axi docked next to the primary record instead of giving it a separate primary-navigation destination.
+- Simplified the workspace heading to “Your signals, in context.”
+- Retained one primary glucose record with continuous time-axis history, value/unit, source, freshness, and recorded timestamp.
+- Kept HRV, heart-rate, and sleep observations in a compact supporting row, with source metadata.
+- Kept a small recent-context preview and removed the redundant deterministic-explanation panel, duplicated Axi record/source block, repeated status cards, and repeated footer disclaimer.
+- Simplified the Axi rail to its actual local-runtime state, session-only conversation, two record-exploration prompts, and one composer.
+- Updated the dark visual system with quieter glass surfaces, hairline borders, restrained sea-glass accent, readable typography, and responsive layouts.
+- Rewrote `DESIGN.md` to document the smaller information architecture and reference direction.
+
+**Implementation commits**
+- `302893b574f5203acbb58e8cae5cf7440506af7f` — simplified workspace navigation, heading, record composition, and Axi rail.
+- `355ab550a13d322c0eece1ea4455c8c8354b23cd` — refined Signal Workspace styling.
+- `de6c286bd5238cc506a3bfc4efb60f2952710436` — updated design specification.
+- `eac66691dca87394ef9bedccb8b89636ae1bb1b1` — removed two unused icon imports identified by TypeScript.
+
+**Verification:** GitHub Actions run [53240139789](https://github.com/bio-ctrl/axersa/actions/runs/53240139789), run 210, completed successfully on `eac66691dca87394ef9bedccb8b89636ae1bb1b1`:
+- React/TypeScript/Vite production build: **passed**.
+- Python compilation: **passed**.
+- Dashboard JavaScript syntax check: **passed**.
+- Automated tests: **73 passed, 1 warning**.
+- FastAPI boot-smoke: **passed**; `/api/health`, `/`, `/legacy`, `/ui-assets/index.html`, and `/api/ledger/verify` returned successful responses. Ledger verification returned `valid: true`.
+
+**Remaining validation:** Interactive browser review and desktop/mobile visual QA have not been completed. The passing CI run verifies build, automated tests, and server routes; it does not certify the visual result, live provider connectivity, live Muse inference, clinical validity, HIPAA compliance, independent security certification, or production readiness.
+
+**Repository boundary:** Feature branch only. PR #1 remains open and unmerged. `main` remains at `6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1`.
