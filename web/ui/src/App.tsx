@@ -502,27 +502,31 @@ export function App() {
               </TabsList>
 
               <TabsContent value="overview">
-                <PageTitle
-                  eyebrow="DIABETES SIGNAL INTELLIGENCE"
-                  title={<>
-                    Your diabetes data,
-                    <br />
-                    <span className="hero-rotator" aria-label="in context.">
-                      <span className="hero-rotator-track"><span>in context.</span><span>connected.</span><span>in sync.</span><span>in focus.</span><span>in context.</span></span>
-                    </span>
-                  </>}
-                  description="A clear view across the devices and daily context you choose to connect. Axersa organizes observations and shows where each signal came from."
-                  action={
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <Badge variant="outline" className="h-8 gap-1.5 bg-white px-3"><Database className="size-3.5" /> {snapshot.subjects.length} subject records</Badge>
+                <section className="overview-hero mb-6 overflow-hidden rounded-2xl">
+                  <div className="overview-hero-copy">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="hero-kicker"><span className="hero-kicker-dot" /> AXERSA / SIGNAL INTELLIGENCE</span>
+                      <Badge className="border-white/20 bg-white/10 text-white hover:bg-white/10">{snapshot.subjects.length} records</Badge>
                     </div>
-                  }
-                />
-                <div className="signal-ribbon" aria-label="Glucose, sleep, activity, context, connections, and provenance">
-                  <div className="signal-ribbon-track" aria-hidden="true">
-                    <div className="signal-ribbon-set"><span>GLUCOSE</span><i>·</i><span>SLEEP</span><i>·</i><span>ACTIVITY</span><i>·</i><span>CONTEXT</span><i>·</i><span>CONNECTIONS</span><i>·</i><span>PROVENANCE</span></div>
-                    <div className="signal-ribbon-set"><span>GLUCOSE</span><i>·</i><span>SLEEP</span><i>·</i><span>ACTIVITY</span><i>·</i><span>CONTEXT</span><i>·</i><span>CONNECTIONS</span><i>·</i><span>PROVENANCE</span></div>
+                    <h1 className="mt-6 max-w-3xl font-display text-4xl font-semibold leading-[1.04] tracking-tight text-white sm:text-5xl xl:text-[3.6rem]">
+                      A clearer picture<br /><em className="font-normal text-blue-200">of the signals around you.</em>
+                    </h1>
+                    <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300">
+                      One place for authorized measurements, personal context, and the source behind every observation.
+                    </p>
+                    <div className="mt-7 flex flex-wrap gap-2">
+                      <Button className="bg-white text-slate-950 hover:bg-blue-50" onClick={() => setSection("connections")}>Explore connections <ChevronRight className="size-4" /></Button>
+                      <Button variant="outline" className="border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => setSection("signals")}>View signal history</Button>
+                    </div>
                   </div>
+                  <div className="overview-hero-aside">
+                    <div className="hero-orbit" aria-hidden="true"><span className="orbit-ring orbit-ring-one" /><span className="orbit-ring orbit-ring-two" /><span className="orbit-core"><Activity className="size-7" /></span><i className="orbit-node orbit-node-one" /><i className="orbit-node orbit-node-two" /><i className="orbit-node orbit-node-three" /></div>
+                    <div className="hero-aside-caption"><span className="hero-aside-label">CURRENT WORKSPACE</span><strong>{current?.subject_id || "No record selected"}</strong><span>{current ? displayState(current.observed_state) : "Choose a subject to begin"}</span></div>
+                  </div>
+                </section>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-foreground">Your signal overview</p><p className="mt-1 text-xs text-muted-foreground">Observations are shown with their available source and timestamp.</p></div>
+                  <div className="flex items-center gap-2 text-[11px] text-muted-foreground"><span className="size-2 rounded-full bg-emerald-500" /> Local workspace <span className="text-border">/</span> <span>{providers.filter((provider) => provider.connected).length} connected sources</span></div>
                 </div>
                 {notice && <Alert variant="info" className="mb-5">{notice}</Alert>}
                 {!current && (
@@ -713,7 +717,7 @@ export function App() {
               </TabsContent>
 
               <TabsContent value="axi">
-                <PageTitle eyebrow="AXERSA COMPANION" title="Meet Axi." description="Ask about recorded fields, data sources, timestamps, and missing information. Axi is an informational companion, not a care decision tool." />
+                <section className="axi-hero mb-6 rounded-2xl p-6 sm:p-8"><div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="max-w-2xl"><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-blue-200">YOUR AXERSA COMPANION</p><h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">Meet <em className="font-normal text-blue-200">Axi.</em></h1><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">A focused interface for exploring what your record contains, where it came from, and what information is still missing.</p></div><div className="axi-avatar" aria-hidden="true"><Sparkles className="size-9" /><span className="axi-avatar-pulse" /></div></div><div className="mt-6 flex flex-wrap gap-2"><Badge className="border-white/20 bg-white/10 text-white">{runtime.connected ? "Local model connected" : "Offline · model unavailable"}</Badge><Badge className="border-white/20 bg-white/10 text-white">Session-only conversation</Badge></div></section>
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.75fr)]">
                   <Card>
                     <CardHeader className="border-b"><div><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /> Axi conversation</CardTitle><CardDescription className="mt-1">Private to this session · not saved</CardDescription></div></CardHeader>
