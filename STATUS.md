@@ -765,3 +765,17 @@ This verifies the provider refresh recovery, provider UX and design/security doc
 - Added the missing import in `ed8307e284c9a362b83825f1fab9a7e841460f3f`. The correction is included in the current branch head.
 - CI runs 149–155 were observed running during this status update. Final build/test conclusions are intentionally not claimed here.
 - No runtime, data, provider, or clinical behavior changed as part of this correction.
+
+
+### AI-first dashboard CI verification — 2027-01-02
+
+**Verified application commit:** `3d99b3cad50b63a69b74fb2233e779941be709bf` (AI-first Overview/Axi interface, missing icon correction, and responsive network visual styling).
+
+**Pull-request CI evidence:** [GitHub Actions run 53230758285](https://github.com/bio-ctrl/axersa/actions/runs/53230758285), run 151, completed successfully:
+- React/TypeScript/Vite production build: **passed**.
+- Python compilation: **passed**.
+- JavaScript syntax check: **passed**.
+- Automated tests: **73 passed, 1 warning**.
+- FastAPI boot-smoke: **passed**.
+
+The run validates the application code at `3d99b3c`. Subsequent changes through `bcf4b48` are documentation/status records only; they do not change application source. This does not establish interactive browser QA, live Muse inference, live provider account connectivity, clinical validity, or production security readiness.
