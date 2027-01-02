@@ -603,7 +603,7 @@ export function App() {
                         <p>Bring glucose observations, wearable signals, and the context you choose to add into one clear, source-attributed record.</p>
                         <div className="ax-hero-actions">
                           <Button variant="default" size="sm" onClick={() => setSection("connections")}>Connect your sources <Link2 className="size-3.5" /></Button>
-                          <Button variant="outline" size="sm" onClick={() => document.getElementById("ax-how-it-works")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See how it works <ArrowUpRight className="size-3.5" /></Button>
+                          <Button variant="outline" size="sm" onClick={() => document.querySelector(".ax-how-section")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See how it works <ArrowUpRight className="size-3.5" /></Button>
                         </div>
                         <div className="ax-hero-footnote"><span className="ax-hero-footnote-dot" /> YOUR DATA. YOUR SOURCES. YOUR CONTEXT.</div>
                       </Reveal>
@@ -764,7 +764,7 @@ export function App() {
                       </div>
                     </Reveal>
 
-                    {notice && <Alert variant="info" className="mb-5">
+                    {notice && <Alert variant="info" className="mb-5">{notice}</Alert>}
                     {!current && (
                       <div className="record-empty">
                         <p className="record-empty-title">No subject selected</p>
