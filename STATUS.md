@@ -1088,3 +1088,26 @@ The successful run validates the interactive editorial journey, animated signal 
 This validates the software build and automated tests for the named application revision. It does not validate the visual result in an interactive desktop/mobile browser; that review still needs the user's Codespace/browser. No deployment was made.
 
 **Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
+
+### Header status and hero-copy refinement — 2027-01-02
+
+**Application changes**
+- Removed the global header's prominent AXI OFFLINE / AXI AVAILABLE pill. The header now prioritizes navigation, connected-source count, and the Ask Axi action rather than surfacing a local-model runtime problem as a page-level warning.
+- Kept runtime truth available in the Axi experience and the overview detail strip. When the local model is not connected, the overview now says “Not connected” and explains “Connect a local model to enable Axi” instead of showing a blunt “Offline” label.
+- Rewrote the hero description as: “Bring glucose, wearable signals, and the context you choose into one connected record. Every observation keeps its source and timestamp.”
+- Added a dedicated hero-description class so its visual treatment is applied to the correct paragraph (the previous p:last-child selector did not match this nested hero structure).
+- Lowered the description slightly beneath the headline, refined its line length and leading, and adjusted the mobile spacing separately.
+- Updated DESIGN.md to record the approved hero wording and avoid a prominent global offline status badge.
+
+**Implementation commits**
+- e9b70fe779d8f984d8c0c18f2eedc0ceb0d12062 — remove the header status pill and refine hero copy.
+- dc6e00a89da6ee46020c405bea6eb11cdd7b635f — add dedicated desktop/mobile hero-description spacing and type.
+- 467a018d4123b862f5fcccb58a96dc99b641a78a — document the visual and status behavior.
+
+**Verification state**
+- Source inspection confirms the exact AXI OFFLINE string and global runtime status pill are removed from App.tsx.
+- The new hero copy and dedicated CSS class are present on the feature branch.
+- GitHub Actions verification is pending; no passing build/test result is claimed yet.
+- Interactive visual QA and deployment have not been performed.
+
+**Repository boundary:** Feature branch feat/ambient-context-score only. PR #1 remains open and unmerged. main remains unchanged at 6299c3161f3ba0f34c3e84d5fc72dc1b97631fd1.
